@@ -268,6 +268,80 @@ body{padding:18px 12px;box-sizing:border-box}
     food = []; eggs = []; fx = [];
   }
 
+  // Penyimpanan progres otomatis pada browser/perangkat yang sama.
+  const SAVE_KEY = "aquascape_tycoon_save_v1";
+  let saveNoticeUntil = 0;
+
+  function saveGame() {
+    try {
+      const stripLinks = (_key, value) => _key === "mate" ? null : value;
+      const data = {
+        version: 1,
+        savedAt: Date.now(),
+        pop, food, eggs, weeds, coins, time, night, isNight, timers,
+        moss: mossCv.toDataURL("image/png"),
+        grime: grimeCv.toDataURL("image/png")
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data, stripLinks));
+      saveNoticeUntil = Date.now() + 1400;
+      return true;
+    } catch (err) {
+      console.warn("Progres belum berhasil disimpan:", err);
+      return false;
+    }
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || data.version !== 1 || !data.pop) return false;
+
+      for (const sp of SPECIES) {
+        if (!Array.isArray(data.pop[sp])) return false;
+      }
+
+      pop = data.pop;
+      for (const sp of SPECIES) {
+        for (const creature of pop[sp]) creature.mate = null;
+      }
+      food = Array.isArray(data.food) ? data.food : [];
+      eggs = Array.isArray(data.eggs) ? data.eggs : [];
+      weeds = Array.isArray(data.weeds) ? data.weeds : [];
+      coins = Number.isFinite(data.coins) ? data.coins : 0;
+      time = Number.isFinite(data.time) ? data.time : 0;
+      night = Number.isFinite(data.night) ? data.night : 0;
+      isNight = Boolean(data.isNight);
+      timers = data.timers && typeof data.timers === "object"
+        ? { ...timers, ...data.timers } : { weed: 0, moss: 0, grime: 0, feed: 0, breed: 0 };
+      fx = [];
+
+      // Pulihkan lapisan lumut dan kotoran akuarium.
+      for (const [url, canvas, context] of [
+        [data.moss, mossCv, ml],
+        [data.grime, grimeCv, gl]
+      ]) {
+        if (typeof url === "string" && url.startsWith("data:image/")) {
+          const image = new Image();
+          image.onload = () => {
+            context.clearRect(0, 0, W, H);
+            context.drawImage(image, 0, 0, W, H);
+          };
+          image.src = url;
+        }
+      }
+
+      root.classList.toggle("night", isNight);
+      ui(".mode").textContent = isNight ? "☀️ Mode Siang" : "🌙 Mode Malam";
+      saveNoticeUntil = Date.now() + 1800;
+      return true;
+    } catch (err) {
+      console.warn("Data simpanan tidak dapat dimuat:", err);
+      return false;
+    }
+  }
+
   function dropFood(x, y, n = 3) {
     for (let i = 0; i < n && food.length < C.maks_pelet; i++)
       food.push({ x: clamp(x + rnd(-14, 14), 10, W - 10), y: clamp(y + rnd(-8, 8), 8, H - 35),
@@ -847,7 +921,7 @@ body{padding:18px 12px;box-sizing:border-box}
     ui(".mode").textContent = isNight ? "☀️ Mode Siang" : "🌙 Mode Malam";
   };
   ui(".sell").onclick = () => { sellAll(); updateUI(); };
-  ui(".reset").onclick = () => { reset(); updateUI(); };
+  ui(".reset").onclick = () => { if (confirm("Reset akan menghapus seluruh progres akuarium. Lanjutkan?")) { reset(); saveGame(); updateUI(); } };
 
   let last = performance.now(), uiTimer = 0;
   function loop(now) {
@@ -869,8 +943,22 @@ body{padding:18px 12px;box-sizing:border-box}
   }
 
   buildFloor();
-  reset();
+  if (!loadGame()) {
+    reset();
+    saveGame();
+  }
   updateUI();
+
+  // Simpan berkala agar perubahan terakhir tidak hilang saat pemain keluar.
+  const autoSaveId = window.setInterval(saveGame, 2000);
+  window.addEventListener("pagehide", () => {
+    saveGame();
+    window.clearInterval(autoSaveId);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveGame();
+  });
+
   requestAnimationFrame(loop);
 })();
 </script>
