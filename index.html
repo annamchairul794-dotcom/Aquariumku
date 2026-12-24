@@ -1090,8 +1090,7 @@ load=()=>{
 };
 const resetAsli=reset;
 reset=()=>{ resetAsli(); X=baruX(); coins=200000; };
-
- /* ===== LAGU ===== */
+/* ===== LAGU ===== */
 const lagu = new Audio("canon.mp3");
 lagu.loop = true; lagu.volume = .3;
 let musikOn = true;
@@ -1111,7 +1110,6 @@ document.addEventListener("visibilitychange", () => {
   if(document.hidden) lagu.pause();
   else if(musikOn) lagu.play().catch(()=>{});
 });
- 
 /* ===== MULAI ===== */
 function icons(){
   for(const sp of SPECIES){ $("s-"+sp).firstElementChild.src=sprite(sp,sp==="ikan"?1:0,0).toDataURL(); }
