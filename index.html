@@ -1,965 +1,754 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2a3d">
 <title>Aquascape Tycoon</title>
 <style>
-html,body{margin:0;min-height:100%;background:linear-gradient(135deg,#eaf7fb,#f7effa);font-family:system-ui,sans-serif}
-body{padding:18px 12px;box-sizing:border-box}
-.page{max-width:940px;margin:0 auto}
-.heading{text-align:center;color:#31566b;margin:0 0 14px}
-.heading h1{font-size:clamp(22px,4vw,32px);margin:0 0 5px}
-.heading p{font-size:13px;margin:0;color:#688398}
-</style></head><body><main class="page"><header class="heading"><h1>🪸 Aquascape Tycoon</h1><p>Rawat ekosistem kecilmu, beri makan, bersihkan akuarium, dan kembangkan hewan-hewanmu.</p></header>
-<style>
-  #aquarium-standalone { max-width:860px; margin:10px auto; padding:16px; border-radius:32px;
-    font-family:'Segoe UI',system-ui,sans-serif; color:#36516b; user-select:none;
-    background:linear-gradient(135deg,#eaf8ff,#fdeef6 55%,#efecff);
-    box-shadow:0 18px 44px rgba(70,120,165,.25), inset 0 2px 2px #fff; transition:background .6s; }
-  #aquarium-standalone.night { background:linear-gradient(135deg,#232c52,#34295a 55%,#1d3858); }
-  #aquarium-standalone .tank { position:relative; border-radius:27px; overflow:hidden;
-    border:6px solid rgba(255,255,255,.88);
-    box-shadow:0 14px 34px rgba(38,83,119,.22), inset 0 0 0 1px rgba(90,150,180,.22);
-    background:#8bc9dc; }
-  #aquarium-standalone canvas { width:100%; aspect-ratio:16/9; display:block; cursor:crosshair;
-    touch-action:none; }
-  #aquarium-standalone .glass { position:absolute; inset:0; pointer-events:none; border-radius:20px;
-    box-shadow:inset 0 0 34px rgba(255,255,255,.34), inset 0 -18px 34px rgba(17,62,91,.22);
-    background:linear-gradient(118deg,rgba(255,255,255,.30),rgba(255,255,255,.07) 17%,transparent 32%),
-      linear-gradient(0deg,rgba(9,47,75,.10),transparent 22%,transparent 80%,rgba(255,255,255,.12)); }
-  #aquarium-standalone .tank:before { content:""; position:absolute; z-index:2; pointer-events:none;
-    left:12px; top:12px; width:5px; height:55%; border-radius:9px;
-    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0)); }
-  #aquarium-standalone .tank:after { content:""; position:absolute; z-index:2; pointer-events:none;
-    right:16px; top:18px; width:2px; height:30%; border-radius:9px;
-    background:rgba(255,255,255,.38); }
-  #aquarium-standalone .row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:10px; }
-  #aquarium-standalone .chip, #aquarium-standalone button { border:1px solid #fff; border-radius:99px; padding:7px 13px;
-    font-size:12.5px; font-weight:600; color:#36516b; background:rgba(255,255,255,.85);
-    box-shadow:0 3px 10px rgba(60,100,150,.14); }
-  #aquarium-standalone button { cursor:pointer; transition:transform .15s; font-family:inherit; }
-  #aquarium-standalone button:hover { transform:translateY(-2px); }
-  #aquarium-standalone button.on { background:linear-gradient(135deg,#ffe5bf,#ffc2d4);
-    box-shadow:0 0 0 2px #ff9fbd; }
-  #aquarium-standalone .coin { background:linear-gradient(135deg,#fff3bd,#ffdc99); font-size:14px; }
-  #aquarium-standalone .right { margin-left:auto; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eaf8ff;
+    background:radial-gradient(120% 80% at 50% 0,#17506b,#081b29 70%);user-select:none;-webkit-user-select:none}
+  .app{height:100vh;height:100dvh;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:8px;
+    padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+  .glassbox{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:16px}
+  header{display:flex;align-items:center;gap:8px}
+  h1{font-size:clamp(15px,4.4vw,22px);white-space:nowrap;margin-right:auto;letter-spacing:.2px}
+  .coin{padding:8px 13px;font-weight:800;font-size:14px;color:#3b2600;border-radius:99px;white-space:nowrap;
+    background:linear-gradient(180deg,#ffe9a3,#ffc445);box-shadow:0 3px 0 #b97d12}
+  .round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+  svg{width:24px;height:24px;display:block}
+  .hud{display:flex;gap:8px;align-items:stretch}
+  .meter{flex:1;padding:6px 10px;min-width:0}
+  .meter .lab{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .meter .lab span:first-child{overflow:hidden;text-overflow:ellipsis}
+  .bar{height:6px;margin-top:5px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;border-radius:9px;background:#5ee0a8;transition:width .4s,background .4s}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .stat{display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 2px;font-weight:800;font-size:13px}
+  .stat img{width:30px;height:24px;object-fit:contain}
+  .stat.full{border-color:#ffc445;color:#ffd879}
+  .tank{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;border:3px solid rgba(210,244,255,.5);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);background:#3f93ad}
+  canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .tank:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:18px;
+    box-shadow:inset 0 0 26px rgba(255,255,255,.22);background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 26%)}
+  .toast{position:absolute;z-index:2;left:50%;top:10px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+    background:rgba(5,28,44,.82);padding:8px 14px;border-radius:99px;font-size:12.5px;font-weight:700;
+    width:max-content;max-width:92%;text-align:center;transition:.25s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .dock{display:flex;flex-direction:column;gap:6px}
+  .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:11.5px;font-weight:700;min-height:52px}
+  .tool.on{background:linear-gradient(180deg,#7ff0d0,#35bfa8);color:#053127;border-color:#bfffee;box-shadow:0 3px 0 #1c7d70}
+  .acts{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:6px}
+  .act{min-height:40px;font-size:12.5px;font-weight:800;border-radius:13px}
+  .act.clean{background:linear-gradient(180deg,#8fd8ff,#47a9e8);color:#052b45}
+  .act.sell{background:linear-gradient(180deg,#ffbdd0,#ff7fa5);color:#47081d}
+  .modal{position:fixed;inset:0;z-index:9;display:none;place-items:center;padding:20px;background:rgba(2,14,24,.7)}
+  .modal.show{display:grid}
+  .card{width:100%;max-width:340px;padding:20px;border-radius:22px;background:#f4fbff;color:#17384d;text-align:center}
+  .card p{margin:8px 0 16px;font-size:14px;line-height:1.5}
+  .card div{display:flex;gap:8px}
+  .card button{flex:1;min-height:44px;border-radius:13px;font-weight:800;background:#dcebf3}
+  .card button.yes{background:#17708c;color:#fff}
+  @media (orientation:landscape) and (max-height:560px){
+    .app{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto auto auto minmax(0,1fr);max-width:none;row-gap:5px}
+    .tank{grid-column:1;grid-row:1/5}
+    header,.hud,.stats,.dock{grid-column:2}
+    h1{display:none}
+    header{justify-content:space-between}
+    .round{width:34px;height:34px}
+    .coin{padding:6px 11px}
+    .meter{padding:4px 8px}
+    .stats{grid-template-columns:repeat(3,1fr);gap:4px}
+    .stat{padding:0;font-size:12px}
+    .stat img{width:24px;height:20px}
+    .stat span{line-height:20px}
+    .dock{justify-content:flex-end;min-height:0;gap:4px}
+    .tools{grid-template-columns:repeat(4,1fr);gap:4px}
+    .tool{min-height:42px;padding:3px 0;font-size:9.5px;border-radius:12px}
+    .tool svg{width:19px;height:19px}
+    .acts{grid-template-columns:1fr 1fr;gap:4px}
+    .act{min-height:32px;font-size:11.5px}
+    .act.clean{grid-column:1/3}
+  }
 </style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>🪸 Aquascape Tycoon</h1>
+    <span class="coin" id="coin">🪙 Rp 0</span>
+    <button class="round glassbox" id="mode" aria-label="Ganti siang atau malam">🌙</button>
+  </header>
 
-<div id="aquarium-standalone">
-  <div class="row" style="margin:0 0 10px">
-    <span class="chip coin">🪙 Rp 0</span>
-    <span class="chip clean">✨ Kebersihan 100%</span>
-    <span class="chip status">🌿 Memuat...</span>
-    <button class="mode right">🌙 Mode Malam</button>
+  <div class="hud">
+    <div class="meter glassbox">
+      <div class="lab"><span id="status">🌿 Memuat...</span><span id="cleanTxt">100%</span></div>
+      <div class="bar"><i id="cleanBar"></i></div>
+    </div>
   </div>
-  <div class="tank"><canvas width="800" height="450"></canvas><div class="glass"></div></div>
-  <div class="row">
-    <button data-tool="pakan" class="on">🍤 Beri Makan</button>
-    <button data-tool="serok">🥅 Serok & Jual</button>
-    <button data-tool="gunting">✂️ Gunting</button>
-    <button data-tool="spons">🧽 Spons</button>
-    <button class="sell right">💰 Jual Semua</button>
-    <button class="reset">↺ Reset</button>
+
+  <div class="stats">
+    <div class="stat glassbox" id="s-ikan" title="Ikan"><img alt="Ikan"><span>0</span></div>
+    <div class="stat glassbox" id="s-udang" title="Udang"><img alt="Udang"><span>0</span></div>
+    <div class="stat glassbox" id="s-kepiting" title="Kepiting"><img alt="Kepiting"><span>0</span></div>
+    <div class="stat glassbox" id="s-siput" title="Siput"><img alt="Siput"><span>0</span></div>
+    <div class="stat glassbox" id="s-tanaman" title="Tanaman">🌿 <span>0</span></div>
   </div>
-  <div class="row">
-    <span class="chip c-ikan">🐟 0</span><span class="chip c-kepiting">🦀 0</span>
-    <span class="chip c-siput">🐌 0</span><span class="chip c-udang">🦐 0</span>
-    <span class="chip c-tanaman">🌿 0</span>
+
+  <div class="tank" id="tank">
+    <canvas id="cv"></canvas>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <nav class="dock">
+    <div class="tools">
+      <button class="tool glassbox on" data-tool="pakan">
+        <svg viewBox="0 0 24 24"><g fill="#d9924a" stroke="#6b3c14" stroke-width="1"><circle cx="7" cy="8" r="3.4"/><circle cx="16" cy="6" r="2.8"/><circle cx="13" cy="14" r="3.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="19" cy="17" r="2.6"/></g></svg>Pelet
+      </button>
+      <button class="tool glassbox" data-tool="serok">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="9" cy="8" rx="7" ry="5"/><path d="M2 9c1 7 4 9 7 9s6-2 7-9M6 9l2 8M12 9l-2 8M15 12l6 10"/></svg>Serok
+      </button>
+      <button class="tool glassbox" data-tool="gunting">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16 18 3M16 16 6 3"/></svg>Gunting
+      </button>
+      <button class="tool glassbox" data-tool="spons">
+        <svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="4" fill="#ffd85c" stroke="#8a6500"/><rect x="3" y="7" width="18" height="5" rx="2.5" fill="#4ec98f" stroke="#1d7550"/><g fill="#c79a12"><circle cx="8" cy="16" r="1.3"/><circle cx="14" cy="15" r="1"/><circle cx="17" cy="17" r="1.2"/></g></svg>Spons
+      </button>
+    </div>
+    <div class="acts">
+      <button class="act clean" id="cleanAll">✨ Bersihkan Semua</button>
+      <button class="act sell" id="sell">💰 Jual Kelebihan</button>
+      <button class="act glassbox" id="reset">↺ Reset</button>
+    </div>
+  </nav>
+</main>
+
+<div class="modal" id="modal">
+  <div class="card"><h3 id="mTitle"></h3><p id="mText"></p>
+    <div><button id="mNo">Batal</button><button class="yes" id="mYes">Ya</button></div>
   </div>
 </div>
 
 <script>
 (() => {
-  const C = {"warna": {"air": ["#c9f1f3", "#75bfd0", "#286f91"], "pasir": ["#fbead2", "#e6c9a8"], "rumput": ["#76c4a4", "#95d6b7", "#63b098", "#b0dec1"], "lumut": ["#8fc98f", "#a9d79a", "#7dbb97"], "karang": ["#f4a6b8", "#f7c19c", "#c6a8e8", "#9fd8d3"], "batu": ["#c9c3d6", "#b5c2cd", "#d8cfc4", "#aeb8cc"], "kerak": "110,150,70", "jantan": ["#6f9cff", "#b399ff"], "betina": ["#ff99b8", "#ffcea3"], "siput": ["#e8b4d8", "#f7d4a8", "#bcd4f6"], "kepiting": ["#ff8c7a", "#ff9fb0"], "udang": ["#ffae99", "#ffc2d1"]}, "ikan": {"telur": [3, 5], "jeda": 35, "dewasa": 45, "menetas": 6}, "siput": {"telur": [1, 2], "jeda": 50, "dewasa": 60, "menetas": 8}, "kepiting": {"telur": [1, 2], "jeda": 55, "dewasa": 55, "menetas": 8}, "udang": {"telur": [2, 3], "jeda": 40, "dewasa": 40, "menetas": 6}, "rem_kepadatan": 20, "batas_render": {"ikan": 60, "siput": 35, "kepiting": 35, "udang": 40, "tanaman": 70}, "harga": {"ikan": [500, 2500], "siput": [200, 800], "kepiting": [400, 1500], "udang": [300, 1000]}, "harga_potongan_per_10px": 20, "energi_awal": 60, "energi_minimum": 20, "lapar_per_detik": 0.45, "energi_per_pelet": 16, "syarat_kawin": 65, "pakan_otomatis_detik": 12, "tanaman": {"awal": 14, "tinggi_maks": 220, "tumbuh_per_detik": 1.2, "tunas_tiap_detik": 15}, "lumut_per_detik": 0.25, "kotor_per_detik": 0.8, "ukuran_spons": 34, "maks_partikel": 160, "maks_pelet": 100};
-  const K = C.warna;
-  const REND = C.batas_render;
-  const root = document.getElementById("aquarium-standalone");
-  if (!root) return;
-  const ui = s => root.querySelector(s);
-  const cv = ui("canvas");
-  const ctx = cv.getContext("2d");
-  const W = 800, H = 450, TAU = Math.PI * 2;
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  cv.width = W * dpr;
-  cv.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+"use strict";
+/* ===== PENGATURAN ===== */
+const SPECIES = ["ikan","udang","kepiting","siput"];
+const CFG = {
+  ikan:     {maks:150, telur:[3,5], jeda:22, dewasa:32, menetas:5, harga:[500,2500]},
+  udang:    {maks:90,  telur:[2,4], jeda:26, dewasa:30, menetas:5, harga:[300,1000]},
+  kepiting: {maks:50,  telur:[2,3], jeda:32, dewasa:40, menetas:6, harga:[400,1500]},
+  siput:    {maks:50,  telur:[2,3], jeda:32, dewasa:40, menetas:6, harga:[200,800]}
+};
+const SYARAT_KAWIN = 45, MAKS_PELET = 90, MAKS_TANAMAN = 36, MAKS_KOTOR = 45, MAKS_LUMUT = 140;
+const SAVE_KEY = "aquascape_tycoon_save_v1";
+const TAU = Math.PI*2, FRAMES = 12, SS = 1.8;
 
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const rndInt = (a, b) => Math.floor(rnd(a, b + 1));
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const rupiah = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d", {alpha:false});
+const rnd = (a,b) => a + Math.random()*(b-a);
+const rndInt = (a,b) => Math.floor(rnd(a,b+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+const d2 = (a,b) => (a.x-b.x)**2 + (a.y-b.y)**2;
+const rupiah = n => "Rp " + Math.round(n).toLocaleString("id-ID");
 
-  const SPECIES = ["ikan", "siput", "kepiting", "udang"];
-  const ICON = { ikan: "🐟", siput: "🐌", kepiting: "🦀", udang: "🦐" };
-  const PAIR = { ikan: 60, siput: 40, kepiting: 45, udang: 45 };
+let W = 800, H = 450, view = 1, dpr = Math.min(window.devicePixelRatio || 1, 2);
+let pop = {ikan:[],udang:[],kepiting:[],siput:[]};
+let food = [], eggs = [], fx = [], weeds = [], grime = [], moss = [];
+let coins = 0, time = 0, night = 0, isNight = false;
+let tool = "pakan", pointer = null, down = false, grimeDirty = true;
+const timers = {weed:0, moss:0, grime:0, feed:0, breed:0, snail:0};
 
-  let pop = { ikan: [], siput: [], kepiting: [], udang: [] };
-  let food = [], eggs = [], fx = [], weeds = [];
-  let coins = 0, time = 0, night = 0, isNight = false;
-  let timers = { weed: 0, moss: 0, grime: 0, feed: 0, breed: 0 };
-  let tool = "pakan", pointer = null, down = false;
+/* ===== ALAT GAMBAR ===== */
+function mk(w,h){ const c = document.createElement("canvas"); c.width = Math.max(1,Math.round(w)); c.height = Math.max(1,Math.round(h)); return [c, c.getContext("2d")]; }
+function oval(g,x,y,rx,ry,fill,rot=0){ g.fillStyle = fill; g.beginPath(); g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,TAU); g.fill(); }
+function path(g,color,width,p){ g.strokeStyle=color; g.lineWidth=width; g.lineCap="round"; g.lineJoin="round"; g.beginPath(); g.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) g.lineTo(p[i],p[i+1]); g.stroke(); }
+function curve(g,color,width,a){ g.strokeStyle=color; g.lineWidth=width; g.lineCap="round"; g.beginPath(); g.moveTo(a[0],a[1]); g.quadraticCurveTo(a[2],a[3],a[4],a[5]); g.stroke(); }
+function eye(g,x,y,r){ oval(g,x,y,r,r,"#fff"); oval(g,x+r*.22,y,r*.64,r*.68,"#14283a"); oval(g,x+r*.42,y-r*.3,r*.24,r*.24,"#fff"); }
 
-  function layer(w = W, h = H) {
-    const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    return [c, c.getContext("2d")];
+/* ===== IKAN ===== */
+const FISH = [
+  {top:"#fffaf0", mid:"#ffffff", bot:"#ffe9dc", fin:"#ff9b5e", pat:"koi"},
+  {top:"#e8590c", mid:"#ff8a1f", bot:"#ffb45c", fin:"#ff8a1f", pat:"badut"},
+  {top:"#12507a", mid:"#2fd3ff", bot:"#f2fbff", fin:"#bfeeff", pat:"neon"},
+  {top:"#f08a00", mid:"#ffc228", bot:"#fff0a8", fin:"#ffae1a", pat:"mas"},
+  {top:"#1d3fa8", mid:"#3f7bff", bot:"#9fd0ff", fin:"#ffd83d", pat:"biru"},
+  {top:"#6b2a9c", mid:"#b85ae0", bot:"#ffc4ee", fin:"#e2508f", pat:"cupang"}
+];
+function paintFish(g,v,f){
+  const c = FISH[v], ph = f/FRAMES*TAU, L = 48;
+  // tulang belakang bergelombang: makin ke ekor makin lebar ayunannya
+  const bend = x => Math.sin(ph + x*.09) * 3.6 * Math.pow(clamp((14-x)/40,0,1.3),1.4);
+  const long = c.pat==="cupang" ? 1.45 : c.pat==="mas" ? 1.25 : 1;
+  const tx = -L*.42, ty = bend(tx), sw = Math.sin(ph-2.1)*6;
+  g.globalAlpha = .88;
+  const tg = g.createLinearGradient(tx,0,tx-24*long,0);
+  tg.addColorStop(0,c.mid); tg.addColorStop(1,c.fin);
+  g.fillStyle = tg; g.beginPath(); g.moveTo(tx+4,ty-2);
+  g.bezierCurveTo(tx-8,ty-7, tx-14*long,ty-17*long+sw*.5, tx-22*long,ty-15*long+sw);
+  g.quadraticCurveTo(tx-12*long,ty+sw*.6, tx-22*long,ty+15*long+sw);
+  g.bezierCurveTo(tx-14*long,ty+17*long+sw*.5, tx-8,ty+7, tx+4,ty+2); g.fill();
+  for(let i=-2;i<=2;i++) curve(g,"rgba(255,255,255,.4)",.6,[tx,ty, tx-10*long,ty+i*3, tx-18*long,ty+i*5.5*long+sw*.8]);
+  // sirip punggung dan perut
+  g.fillStyle = c.fin;
+  g.beginPath(); g.moveTo(-10,-9+bend(-10)); g.quadraticCurveTo(-8,-24*long+bend(-8)+sw*.3, 10,-11); g.fill();
+  g.beginPath(); g.moveTo(-12,8+bend(-12)); g.quadraticCurveTo(-14,19*long+bend(-12)+sw*.3, 3,11); g.fill();
+  g.globalAlpha = 1;
+  // badan
+  const body = new Path2D();
+  const half = t => Math.sin(Math.PI*Math.pow(t,.82))*13 + 2.2*(1-t);
+  const N = 18, X = i => tx + (i/N)*(L*.95);
+  for(let i=0;i<=N;i++){ const x=X(i), y=bend(x)-half(i/N); i ? body.lineTo(x,y) : body.moveTo(x,y); }
+  body.quadraticCurveTo(X(N)+4,0, X(N),half(1));
+  for(let i=N;i>=0;i--){ const x=X(i); body.lineTo(x, bend(x)+half(i/N)*.93); }
+  body.closePath();
+  const bg = g.createLinearGradient(0,-13,0,13);
+  bg.addColorStop(0,c.top); bg.addColorStop(.42,c.mid); bg.addColorStop(1,c.bot);
+  g.fillStyle = bg; g.fill(body);
+  g.save(); g.clip(body);
+  if(c.pat==="koi"){ oval(g,6,-8,10,8,"#ff6a2b",.3); oval(g,-12,3+bend(-12),7,9,"#ff8438"); oval(g,19,-5,6,5,"#ff6a2b"); oval(g,-3,-6,3,3,"#2d2a33"); }
+  if(c.pat==="badut") for(const [x,w] of [[11,6],[-5,7],[-18,4]]){ const y=bend(x); curve(g,"#2b1a1a",w+2.4,[x,y-18,x+6,y,x,y+18]); curve(g,"#fff",w,[x,y-18,x+6,y,x,y+18]); }
+  if(c.pat==="neon"){ curve(g,"#c9fbff",3.2,[tx,ty-2,0,-5,22,-3]); curve(g,"#ff3355",6,[tx,ty+5,-6,6+bend(-6),6,3]); }
+  if(c.pat==="biru"){ curve(g,"#0e1f57",4.5,[tx,ty,-4,-16,18,-4]); oval(g,tx+3,ty,7,5,c.fin); }
+  g.strokeStyle="rgba(255,255,255,.3)"; g.lineWidth=.8;
+  for(let i=0;i<5;i++) for(let j=-1;j<=1;j++){ g.beginPath(); g.arc(-17+i*6+(j&1)*3, j*6+bend(-17+i*6), 3.4, -1.1,1.1); g.stroke(); }
+  oval(g,4,-8,15,2.6,"rgba(255,255,255,.45)",.06);
+  g.restore();
+  g.strokeStyle="rgba(20,40,70,.28)"; g.lineWidth=1; g.stroke(body);
+  curve(g,"rgba(20,40,70,.35)",1,[9,-8,5,0,9,8]);
+  eye(g,15,-3,4.3);
+  curve(g,"rgba(80,20,30,.6)",1,[24,2,21,3.5,19,2.5]);
+  // sirip dada mengepak
+  const flap = Math.sin(ph*2)*.45;
+  g.save(); g.translate(4,4); g.rotate(flap); g.globalAlpha=.8;
+  g.fillStyle=c.fin; g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(-7,11,-14,7); g.quadraticCurveTo(-9,1,0,0); g.fill();
+  g.restore();
+}
+
+/* ===== UDANG (badan melengkung, ekor kipas, sungut panjang) ===== */
+function paintShrimp(g,v,f){
+  const ph = f/FRAMES*TAU, sway = Math.sin(ph);
+  const col = [["#ff8a6b","#e2432f"],["#ffa3b5","#e0496f"],["#ffb066","#e2691f"]][v%3];
+  const curl = sway*1.2;
+  const P0=[5,-4], P1=[-11,-17-curl], P2=[-19,3+curl];
+  const bz = t => [(1-t)**2*P0[0]+2*(1-t)*t*P1[0]+t*t*P2[0], (1-t)**2*P0[1]+2*(1-t)*t*P1[1]+t*t*P2[1]];
+  // sungut panjang menyapu ke belakang
+  curve(g,col[1],.7,[19,-7, 14,-30+sway*3, -24,-21+sway*4]);
+  curve(g,col[0],.7,[19,-5, 34,-18-sway*3, 33,-1-sway*5]);
+  curve(g,col[1],.6,[19,-6, 28,-13, 34,-12+sway*2]);
+  // kaki renang dan kaki jalan yang tipis
+  for(let i=0;i<4;i++){ const [x,y]=bz(.12+i*.17); curve(g,col[0],1.3,[x,y+4, x-2,y+9, x-4+Math.sin(ph+i*1.3)*3,y+11]); }
+  for(let i=0;i<4;i++){ const x=4+i*3.2, k=Math.sin(ph+i*1.7)*2; path(g,col[1],.8,[x,1, x+2+k,6, x+1+k*1.4,11]); }
+  // ekor kipas
+  const [ex,ey]=bz(1);
+  for(const a of [1.45,1.95,2.45]){ g.save(); g.translate(ex,ey); g.rotate(a+sway*.08);
+    oval(g,6,0,7,2.6,col[0]); oval(g,10.5,0,2.6,2,col[1]); g.restore(); }
+  // ruas perut
+  for(let i=6;i>=0;i--){
+    const t=i/6, [x,y]=bz(t), [ax,ay]=bz(Math.max(0,t-.05)), [bx,by]=bz(Math.min(1,t+.05));
+    const ang=Math.atan2(by-ay,bx-ax), r=6.8-t*3.8;
+    oval(g,x,y,r*.95,r,col[0],ang);
+    g.strokeStyle=col[1]; g.lineWidth=1.1; g.beginPath(); g.ellipse(x,y,r*.95,r,ang,Math.PI*.55,Math.PI*1.45); g.stroke();
+    oval(g,x,y,r*.35,r*.3,"rgba(255,240,225,.55)",ang);
   }
-  const [floorCv, fl] = layer();
-  const [mossCv, ml]  = layer();
-  const [grimeCv, gl] = layer();
-  const [tinyCv, tl]  = layer(40, 23);
+  // kepala (karapas) dan cucuk bergerigi
+  g.fillStyle=col[0]; g.beginPath(); g.moveTo(1,-8);
+  g.quadraticCurveTo(10,-13,18,-8); g.lineTo(29,-13); g.lineTo(21,-5);
+  g.quadraticCurveTo(19,3,9,3); g.quadraticCurveTo(0,3,1,-8); g.fill();
+  for(let i=0;i<3;i++) path(g,col[1],.9,[19+i*3,-8.6-i*1.5, 19.5+i*3,-11-i*1.5]);
+  curve(g,col[1],1,[5,-9, 9,-4, 7,2]);
+  oval(g,9,-8,6,2,"rgba(255,255,255,.45)",.15);
+  path(g,col[1],1.6,[16,-6,19,-7]); eye(g,19,-7,2.7);
+}
 
-  function glowSprite(rgb) {
-    const [c, g] = layer(64, 64);
-    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, "rgba(" + rgb + ",.75)");
-    r.addColorStop(1, "rgba(" + rgb + ",0)");
-    g.fillStyle = r;
-    g.fillRect(0, 0, 64, 64);
-    return c;
+/* ===== KEPITING ===== */
+function paintCrab(g,v,f){
+  const ph=f/FRAMES*TAU, col=[["#ff7a5c","#b93a2c"],["#ff5f7e","#a8244a"],["#f59a3c","#a9590f"]][v%3];
+  for(const s of [-1,1]){
+    for(let i=0;i<3;i++){ const l=Math.sin(ph+i*2+(s>0?Math.PI:0)), y=i*3-1;
+      path(g,col[1],2.6,[s*8,y, s*(17+i),y-3-Math.max(0,l)*3, s*(21+i*1.5)+l,y+7-Math.max(0,l)*3]); }
+    const lift=Math.sin(ph+(s>0?1.6:0))*2, open=.25+Math.max(0,Math.sin(ph*2+s))*.35;
+    path(g,col[1],3.6,[s*9,-4, s*19,-8, s*18,-15-lift]);
+    g.save(); g.translate(s*18,-18-lift); g.scale(s,1); g.rotate(-.9);
+    g.fillStyle=col[0]; g.beginPath(); g.moveTo(0,0); g.arc(0,0,7.5,open,TAU-open); g.closePath(); g.fill();
+    g.restore();
   }
-  const GLOW_PLANT = glowSprite("120,255,210");
-  const GLOW_LIFE  = glowSprite("190,170,255");
+  const gr=g.createRadialGradient(-4,-6,1,0,0,16);
+  gr.addColorStop(0,"#ffd9c2"); gr.addColorStop(.5,col[0]); gr.addColorStop(1,col[1]);
+  g.fillStyle=gr; g.beginPath(); g.ellipse(0,0,14,9.5,0,0,TAU); g.fill();
+  for(const [x,y] of [[-6,-3],[5,-4],[1,2]]) oval(g,x,y,1.4,1.1,"rgba(255,235,220,.6)");
+  for(const s of [-1,1]){ path(g,col[1],2,[s*4,-7, s*5,-13]); eye(g,s*5,-14,3.4); oval(g,s*8,1,2.4,1.5,"rgba(255,160,170,.75)"); }
+  curve(g,"#6d1e1e",1.1,[-3,2,0,5,3,2]);
+}
 
-  const sandY = x => H - 28 + Math.sin(x * 0.018) * 6;
-  const rocks = Array.from({ length: 20 }, (_, i) => ({
-    x: i * 41 + rnd(0, 25),
-    y: rnd(H - 22, H - 8),
-    rx: rnd(12, 28),
-    ry: rnd(8, 16),
-    color: pick(K.batu)
-  }));
-  const ground = Array.from({ length: W + 1 }, (_, x) => {
-    let y = sandY(x) + 4;
-    for (const r of rocks) {
-      const d = (x - r.x) / r.rx;
-      if (Math.abs(d) < 1) y = Math.min(y, r.y - r.ry * Math.sqrt(1 - d * d));
-    }
-    return y;
+/* ===== SIPUT ===== */
+function paintSnail(g,v,f){
+  const ph=f/FRAMES*TAU, st=Math.sin(ph)*2.2, w=Math.sin(ph+1)*1.5;
+  const col=[["#f29fd0","#8d4f87"],["#ffbf69","#96601f"],["#8ec5ff","#3b5f9e"]][v%3];
+  g.fillStyle="#d9e8b4"; g.beginPath(); g.moveTo(-16-st,3);
+  g.quadraticCurveTo(-4,-3,8,-2); g.quadraticCurveTo(12,-11,18+st,-7); g.quadraticCurveTo(22+st,1,14+st,4);
+  g.quadraticCurveTo(0,6,-16-st,3); g.fill();
+  path(g,"#b9cf8c",1.6,[14+st,-8, 15+st+w,-18]); path(g,"#b9cf8c",1.6,[18+st,-7, 23+st-w,-16]);
+  eye(g,15+st+w,-19,2.8); eye(g,23+st-w,-17,2.8);
+  curve(g,"#5f7040",.9,[15+st,-2,17+st,0,19+st,-2.5]);
+  const gr=g.createRadialGradient(-7,-15,1,-3,-9,14);
+  gr.addColorStop(0,"#fff3dc"); gr.addColorStop(.45,col[0]); gr.addColorStop(1,col[1]);
+  oval(g,-3,-9-Math.abs(st)*.3,12,11.5,gr);
+  g.strokeStyle="rgba(255,252,240,.85)"; g.lineWidth=1.6; g.beginPath();
+  for(let a=0;a<12;a+=.3){ const r=a*.75, x=-3+Math.cos(a)*r, y=-9+Math.sin(a)*r; a ? g.lineTo(x,y) : g.moveTo(x,y); }
+  g.stroke();
+}
+
+/* ===== CACHE SPRITE: gambar sekali, pakai berkali-kali (kunci anti-lag) ===== */
+const ART = {
+  ikan:    {w:104,h:76, ox:64, oy:38, paint:paintFish,   variants:6},
+  udang:   {w:74, h:52, ox:32, oy:34, paint:paintShrimp, variants:3},
+  kepiting:{w:58, h:44, ox:29, oy:28, paint:paintCrab,   variants:3},
+  siput:   {w:56, h:40, ox:23, oy:30, paint:paintSnail,  variants:3}
+};
+const cache = new Map();
+function sprite(sp,v,f){
+  const key = sp+v+"_"+f; let c = cache.get(key);
+  if(!c){ const a=ART[sp]; const [cn,g]=mk(a.w*SS,a.h*SS); g.scale(SS,SS); g.translate(a.ox,a.oy); a.paint(g,v,f); cache.set(key,cn); c=cn; }
+  return c;
+}
+function glow(rgb){ const [c,g]=mk(64,64); const r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,"rgba("+rgb+",.7)"); r.addColorStop(1,"rgba("+rgb+",0)"); g.fillStyle=r; g.fillRect(0,0,64,64); return c; }
+const GLOW = glow("150,235,255"), DIRT = glow("105,150,55");
+
+/* ===== LATAR (digambar sekali per ukuran layar) ===== */
+let bgCv, grimeCv, gctx, rocks = [];
+const sandY = x => H - 30 + Math.sin(x*.018)*7;
+function surfaceY(x){
+  let y = sandY(x)+4;
+  for(const r of rocks){ const d=(x-r.x)/r.rx; if(d>-1&&d<1) y=Math.min(y, r.y-r.ry*Math.sqrt(1-d*d)); }
+  return y;
+}
+function buildScene(){
+  let seed = 7; const sr = (a,b) => { seed=(seed*16807)%2147483647; return a+(seed/2147483647)*(b-a); };
+  rocks = [];
+  for(let x=10;x<W;x+=sr(34,62)) rocks.push({x, y:H-sr(8,22), rx:sr(13,30), ry:sr(9,18), c:["#8f8aa8","#7f93a3","#a99f95","#6f7f9b"][Math.floor(sr(0,3.99))]});
+  const [c,g] = mk(W*view*dpr, H*view*dpr); bgCv=c; g.scale(view*dpr,view*dpr);
+  const sea=g.createLinearGradient(0,0,0,H);
+  sea.addColorStop(0,"#9fe6ec"); sea.addColorStop(.4,"#45a9c4"); sea.addColorStop(1,"#12496b");
+  g.fillStyle=sea; g.fillRect(0,0,W,H);
+  for(let x=0;x<W+40;x+=38){ const h=sr(40,Math.min(190,H*.34));
+    curve(g,"rgba(22,95,100,.3)",sr(5,11),[x,H, x+sr(-26,26),H-h*.6, x+sr(-18,18),H-h]); }
+  const corals=["#ff8fa8","#ffb073","#b993f0","#6fd6cc"];
+  [.08,.33,.68,.91].forEach((p,n)=>{
+    const x=W*p, y=sandY(x)+4, col=corals[n];
+    if(n%2){ for(const [dx,dy,r] of [[-15,-9,15],[7,-18,19],[27,-6,12]]){ oval(g,x+dx,y+dy,r,r,col);
+        for(let i=0;i<6;i++) oval(g,x+dx+sr(-r,r)*.6,y+dy+sr(-r,r)*.6,2,2,"rgba(255,255,255,.4)"); } }
+    else for(const [dx,dy] of [[-28,-44],[-12,-68],[10,-58],[29,-38]]){
+      curve(g,col,8,[x,y, x+dx*.2,y+dy*.7, x+dx,y+dy]); curve(g,col,5,[x+dx*.4,y+dy*.55, x+dx*.9,y+dy*.6, x+dx*1.15,y+dy*.85]);
+      oval(g,x+dx,y+dy,3,3,"#fff2"); }
   });
-  const surfaceY = x => ground[Math.round(clamp(x, 0, W))];
+  const sand=g.createLinearGradient(0,H-38,0,H); sand.addColorStop(0,"#f6e2bd"); sand.addColorStop(1,"#c9a474");
+  g.fillStyle=sand; g.beginPath(); g.moveTo(0,H); for(let x=0;x<=W+8;x+=8) g.lineTo(x,sandY(x)); g.lineTo(W,H); g.fill();
+  for(let i=0;i<W*.5;i++) oval(g,sr(0,W),sr(H-24,H),sr(.6,1.6),1,"rgba(120,85,45,.28)");
+  for(const r of rocks){ oval(g,r.x,r.y,r.rx,r.ry,r.c); oval(g,r.x,r.y+r.ry*.35,r.rx*.85,r.ry*.55,"rgba(20,30,60,.18)");
+    oval(g,r.x-r.rx*.25,r.y-r.ry*.42,r.rx*.4,r.ry*.22,"rgba(255,255,255,.35)"); }
+  [grimeCv,gctx] = mk(W/2,H/2); grimeDirty = true;
+}
+function paintGrime(){
+  gctx.clearRect(0,0,grimeCv.width,grimeCv.height);
+  for(const s of grime){ gctx.globalAlpha=s.a; const r=s.r/2; gctx.drawImage(DIRT, s.u*W/2-r, s.v*H/2-r, r*2, r*2); }
+  gctx.globalAlpha=1; grimeDirty=false;
+}
 
-  function ellipse(x, y, rx, ry, color, rot = 0, g = ctx) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU);
-    g.fill();
-  }
-  function line(color, width, p, g = ctx) {
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(p[0], p[1]);
-    for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
-    g.stroke();
-  }
+/* ===== UKURAN LAYAR: HP tegak = akuarium tinggi ===== */
+function resize(){
+  const r = $("tank").getBoundingClientRect(); if(r.width<20||r.height<20) return;
+  const cw=cv.clientWidth, ch=cv.clientHeight, asp=cw/ch;
+  const oW=W, oH=H;
+  H = Math.round(clamp(Math.sqrt(360000/asp), 320, 900)); W = Math.round(H*asp); view = ch/H;
+  cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
+  const kx=W/oW, ky=H/oH;
+  for(const sp of SPECIES) for(const c of pop[sp]){ c.x*=kx; c.y*=ky; }
+  for(const o of [...food,...eggs]){ o.x*=kx; o.y*=ky; }
+  for(const w of weeds) w.x*=kx;
+  buildScene();
+}
 
-  function buildFloor() {
-    fl.clearRect(0, 0, W, H);
-    [[90, 1.2, 0], [150, 0.9, 1], [420, 0.8, 3], [660, 1.1, 2], [725, 0.9, 0]].forEach(([x, s, c], n) => {
-      const color = K.karang[c], y = sandY(x) + 8;
-      if (n % 2) {
-        for (const [dx, dy, r] of [[-14, -10, 14], [8, -16, 18], [25, -7, 11]]) {
-          ellipse(x + dx * s, y + dy * s, r * s, r * s, color, 0, fl);
-          ellipse(x + dx * s - 3, y + dy * s - 4, 3, 3, "rgba(255,255,255,.45)", 0, fl);
-        }
-      } else {
-        for (const [dx, dy] of [[-24, -40], [-9, -60], [10, -52], [26, -36]]) {
-          line(color, 8 * s, [x, y, x + dx * s * 0.4, y + dy * s * 0.6, x + dx * s, y + dy * s], fl);
-          ellipse(x + dx * s, y + dy * s, 3, 3, "rgba(255,255,255,.55)", 0, fl);
-        }
-      }
-    });
-    const g = fl.createLinearGradient(0, H - 35, 0, H);
-    g.addColorStop(0, K.pasir[0]);
-    g.addColorStop(1, K.pasir[1]);
-    fl.fillStyle = g;
-    fl.beginPath();
-    fl.moveTo(0, H);
-    for (let x = 0; x <= W; x += 10) fl.lineTo(x, sandY(x));
-    fl.lineTo(W, H);
-    fl.fill();
-    for (const r of rocks) {
-      ellipse(r.x, r.y, r.rx, r.ry, r.color, 0, fl);
-      ellipse(r.x - r.rx * 0.25, r.y - r.ry * 0.35, r.rx * 0.35, r.ry * 0.2, "rgba(255,255,255,.4)", 0, fl);
+/* ===== MAKHLUK ===== */
+function makeCreature(sp,sex,x,y,baby=false,v){
+  return {sp,sex,x,y, v: v ?? rndInt(0,ART[sp].variants-1), vx:rnd(-30,30), vy:0, dir:Math.random()<.5?-1:1, face:1,
+    growth:baby?0:1, energy:80, cooldown:baby?4:rnd(4,9), love:0, mate:null, think:rnd(0,1),
+    heading:rnd(0,TAU), phase:rnd(0,TAU), pace:rnd(.85,1.2), pause:0, dart:0, gulp:0, food:null};
+}
+const makeWeed = h => ({x:rnd(14,W-14), h, max:rnd(.5,1)*Math.min(220,H*.42), w:rnd(3,6), p:rnd(0,TAU), c:rndInt(0,3)});
+const ready = c => c.growth>=1 && c.cooldown<=0 && (c.sp!=="ikan" || c.energy>=SYARAT_KAWIN);
+
+function nearest(from,list,ok,max=Infinity){
+  let best=null, bd=max*max;
+  for(const o of list){ if(!ok(o)) continue; const d=d2(from,o); if(d<bd){bd=d;best=o;} }
+  return best;
+}
+function think(c,dt){
+  if(c.mate && (c.mate.gone || !ready(c.mate) || !ready(c))) c.mate=null;
+  c.think-=dt; if(c.think>0) return; c.think=rnd(.35,.7);
+  if(c.sp==="ikan") c.food = c.energy<95 ? nearest(c,food,p=>!p.eaten) : null;
+  else if(c.sp==="udang") c.food = nearest(c,food,p=>!p.eaten && p.y>H-190, 190);
+  if(!c.mate && c.sex==="jantan" && ready(c)){
+    const m=nearest(c,pop[c.sp],o=>o.sex==="betina" && !o.mate && ready(o));
+    if(m){ c.mate=m; m.mate=c; }
+  }
+}
+function eat(c){
+  c.food.eaten=true; food.splice(food.indexOf(c.food),1); c.food=null; c.gulp=.35;
+  c.energy=Math.min(100,c.energy+25); if(c.sp!=="ikan") c.cooldown-=3;
+}
+
+/* Kecepatan tidak bergantung pada jumlah ikan maupun rasa lapar */
+function moveFish(f,dt){
+  f.energy=Math.max(20, f.energy-.4*dt);
+  if(f.food && f.food.eaten) f.food=null;
+  const t=f.food || f.mate;
+  let sp, dx, dy;
+  if(f.dart>0) f.dart-=dt; else if(Math.random()<dt*.12) f.dart=rnd(.4,.9);
+  if(t){
+    const d=Math.hypot(t.x-f.x,t.y-f.y)||1;
+    sp = f.food ? 120 : 80*clamp((d-20)/40,.15,1);
+    dx=(t.x-f.x)/d*sp; dy=(t.y-f.y)/d*sp;
+  } else {
+    sp=(f.dart>0?100:52)*f.pace;
+    f.heading+=rnd(-1.8,1.8)*dt;
+    if(f.x<60) f.heading=rnd(-.4,.4); if(f.x>W-60) f.heading=Math.PI+rnd(-.4,.4);
+    dx=Math.cos(f.heading)*sp; dy=Math.sin(f.heading)*sp*.4 + Math.sin(time*2+f.phase*.2)*6;
+    if(f.y<50) dy=30; if(f.y>H-90) dy=-30;
+  }
+  const k=Math.min(1,dt*(f.food?4:2));
+  f.vx+=(dx-f.vx)*k; f.vy+=(dy-f.vy)*k;
+  f.x=clamp(f.x+f.vx*dt,22,W-22); f.y=clamp(f.y+f.vy*dt,18,H-40);
+  if(Math.abs(f.vx)>8) f.dir=Math.sign(f.vx);
+  f.phase+=dt*(5+Math.hypot(f.vx,f.vy)*.09);
+  if(f.food){ const s=fishScale(f), mx=f.x+f.dir*22*s; if((mx-f.food.x)**2+(f.y-f.food.y)**2 < 260) eat(f); }
+}
+function moveShrimp(s,dt){
+  if(s.food && s.food.eaten) s.food=null;
+  const t=s.food || s.mate; let dx,dy;
+  if(t){ const d=Math.hypot(t.x-s.x,t.y-s.y)||1, v=s.food?70:55; dx=(t.x-s.x)/d*v; dy=(t.y-s.y)/d*v; }
+  else {
+    if(s.x<50) s.dir=1; if(s.x>W-50) s.dir=-1;
+    if(Math.random()<dt*.15) s.dir*=-1;
+    if(Math.random()<dt*.25) s.vy=-rnd(40,80);
+    dx=s.dir*24*s.pace; dy=clamp((H-45-(s.pace-.85)*400-s.y)*.8,-30,30);
+  }
+  const k=Math.min(1,dt*2.5); s.vx+=(dx-s.vx)*k; s.vy+=(dy-s.vy)*k;
+  s.x=clamp(s.x+s.vx*dt,25,W-25); s.y=clamp(s.y+s.vy*dt, H-190, surfaceY(s.x)-9);
+  if(Math.abs(s.vx)>5) s.dir=Math.sign(s.vx);
+  s.phase+=dt*8;
+  if(s.food && d2(s,s.food)<420) eat(s);
+}
+function moveWalker(c,dt){
+  const crab=c.sp==="kepiting"; let v=(crab?30:14)*c.pace;
+  if(c.mate){ const dx=c.mate.x-c.x; if(Math.abs(dx)>14){ c.dir=Math.sign(dx); v*=1.8; } else v=0; }
+  else if(c.pause>0){ c.pause-=dt; v=0; }
+  else if(Math.random()<dt*(crab?.3:.06)){ c.pause=rnd(.8,2.5); if(Math.random()<.5) c.dir*=-1; }
+  c.x+=c.dir*v*dt; if(c.x<30) c.dir=1; if(c.x>W-30) c.dir=-1;
+  c.y+=(surfaceY(c.x)-(crab?7:3)-c.y)*Math.min(1,dt*8);
+  c.phase+=dt*(v ? (crab?11:3.5) : 1.2);
+}
+
+function breed(dt){
+  for(const sp of SPECIES){
+    const C=CFG[sp], list=pop[sp];
+    let total=list.length+eggs.reduce((n,e)=>n+(e.sp===sp),0);
+    for(const m of list){
+      const g=m.mate; if(m.sex!=="jantan"||!g) continue;
+      if(total>=C.maks){ m.mate=g.mate=null; continue; }
+      if(Math.abs(m.x-g.x)>55||Math.abs(m.y-g.y)>50){ m.love=0; continue; }
+      m.love+=dt;
+      if(fx.length<60) addFx({t:"hati",x:(m.x+g.x)/2+rnd(-10,10),y:Math.min(m.y,g.y)-16,vx:0,vy:-26,life:1,s:rnd(4,6)});
+      if(m.love<1.5) continue;
+      const n=Math.min(rndInt(...C.telur), C.maks-total);
+      for(let i=0;i<n;i++) eggs.push({sp,x:clamp(g.x+rnd(-22,22),20,W-20),y:g.y,t:0,v:Math.random()<.5?m.v:g.v});
+      total+=n;
+      const crowd=1+(list.length/C.maks)**2;
+      for(const p of [m,g]){ p.cooldown=C.jeda*crowd*rnd(.8,1.2); p.mate=null; p.love=0; if(sp==="ikan") p.energy-=8; }
     }
   }
-
-  function addMoss(n = 1) {
-    for (let i = 0; i < n; i++) {
-      const r = pick(rocks), u = rnd(-0.85, 0.85);
-      ml.globalAlpha = 0.8;
-      ellipse(r.x + u * r.rx, r.y - r.ry * Math.sqrt(1 - u * u) + rnd(-1, 4),
-              rnd(2, 5), rnd(1.5, 3.5), pick(K.lumut), 0, ml);
-    }
-  }
-
-  function addGrime(n = 1) {
-    for (let i = 0; i < n; i++) {
-      let x = rnd(0, W), y = rnd(0, H);
-      if (Math.random() < 0.5) x = Math.random() < 0.5 ? rnd(0, 80) : rnd(W - 80, W);
-      const r = rnd(18, 55);
-      const g = gl.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(" + K.kerak + ",.16)");
-      g.addColorStop(1, "rgba(" + K.kerak + ",0)");
-      gl.fillStyle = g;
-      gl.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  }
-
-  function cleanliness() {
-    try {
-      tl.clearRect(0, 0, 40, 23);
-      tl.drawImage(grimeCv, 0, 0, 40, 23);
-      const d = tl.getImageData(0, 0, 40, 23).data;
-      let sum = 0;
-      for (let i = 3; i < d.length; i += 4) sum += d[i];
-      return Math.round(clamp(100 - sum / (40 * 23) / 255 * 180, 0, 100));
-    } catch (e) {
-      return 100;
-    }
-  }
-
-  function addFx(o) {
-    fx.push(o);
-    if (fx.length > C.maks_partikel) fx.shift();
-  }
-  const floatText = (x, y, text, color = "#e59a00") =>
-    addFx({ type: "teks", x: clamp(x, 70, W - 70), y: Math.max(y, 30), vx: 0, vy: -34, life: 1.5, text, color });
-  function earn(x, y, value) {
-    coins += value;
-    floatText(x, y, "+" + rupiah(value));
-    for (let i = 0; i < 4; i++)
-      addFx({ type: "koin", x, y, vx: rnd(-55, 55), vy: rnd(-110, -40), life: 0.9, s: rnd(3, 5) });
-  }
-
-  function makeCreature(sp, sex, x, y, baby = false) {
-    return {
-      sp, sex, x, y, vx: rnd(-25, 25), vy: 0,
-      dir: Math.random() < 0.5 ? -1 : 1, face: 1,
-      growth: baby ? 0 : 1, energy: C.energi_awal,
-      cooldown: baby ? 5 : 10, love: 0, mate: null, think: rnd(0, 1.5),
-      heading: rnd(0, TAU), phase: rnd(0, TAU), pause: 0, moving: true,
-      color: sp === "ikan" ? null : pick(K[sp])
-    };
-  }
-  const makeWeed = h => ({
-    x: rnd(14, W - 14), h, max: rnd(0.6, 1) * C.tanaman.tinggi_maks,
-    w: rnd(4, 8), p: rnd(0, TAU), color: pick(K.rumput)
+}
+function hatch(dt){
+  eggs=eggs.filter(e=>{
+    e.t+=dt; e.y=Math.min(surfaceY(e.x)-4, e.y+28*dt);
+    if(e.t<CFG[e.sp].menetas) return true;
+    const males=pop[e.sp].filter(c=>c.sex==="jantan").length, females=pop[e.sp].length-males;
+    const sex=males<females?"jantan":females<males?"betina":pick(["jantan","betina"]);
+    if(pop[e.sp].length<CFG[e.sp].maks) pop[e.sp].push(makeCreature(e.sp,sex,e.x,e.y-6,true,e.v));
+    return false;
   });
+}
 
-  function reset() {
-    time = 0; coins = 0;
-    timers = { weed: 0, moss: 0, grime: 0, feed: 0, breed: 0 };
-    weeds = Array.from({ length: C.tanaman.awal }, () => makeWeed(rnd(35, 110)));
-    ml.clearRect(0, 0, W, H);
-    gl.clearRect(0, 0, W, H);
-    addMoss(50);
-    addGrime(14);
-    const pair = (sp, x1, x2, y) =>
-      [makeCreature(sp, "jantan", x1, y), makeCreature(sp, "betina", x2, y)];
-    pop = {
-      ikan: pair("ikan", 260, 540, 180),
-      siput: pair("siput", 190, 560, H - 30),
-      kepiting: pair("kepiting", 300, 500, H - 22),
-      udang: pair("udang", 230, 580, H - 90)
-    };
-    food = []; eggs = []; fx = [];
+/* ===== AKSI ===== */
+function addFx(o){ fx.push(o); if(fx.length>110) fx.shift(); }
+const floatText=(x,y,text)=>addFx({t:"teks",x:clamp(x,60,W-60),y:Math.max(y,30),vx:0,vy:-32,life:1.3,text});
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2400); }
+let onYes=null;
+function ask(title,text,fn){ $("mTitle").textContent=title; $("mText").textContent=text; onYes=fn; $("modal").classList.add("show"); }
+$("mNo").onclick=()=>$("modal").classList.remove("show");
+$("mYes").onclick=()=>{ $("modal").classList.remove("show"); if(onYes) onYes(); };
+
+function dropFood(x,y,n=4){
+  for(let i=0;i<n&&food.length<MAKS_PELET;i++)
+    food.push({x:clamp(x+rnd(-18,18),10,W-10), y:clamp(y+rnd(-10,10),8,H-40), v:rnd(18,30), p:rnd(0,TAU), rest:0});
+}
+const addMoss=()=>{ if(moss.length<MAKS_LUMUT){ const i=rndInt(0,999); moss.push({i,u:rnd(-.85,.85),r:rnd(2,4.5),c:rndInt(0,2)}); } };
+const addGrime=()=>{ if(grime.length<MAKS_KOTOR){ let u=Math.random(); if(Math.random()<.5) u=Math.random()<.5?u*.12:1-u*.12;
+  grime.push({u,v:Math.random(),r:rnd(30,75),a:rnd(.25,.45)}); grimeDirty=true; } };
+const cleanliness=()=>Math.round(clamp(100 - grime.reduce((s,g)=>s+g.a*g.r*g.r,0)/(W*H)*330 - moss.length*.12, 0,100));
+
+function scrub(a,b){
+  const R=80, len=Math.hypot(b.x-a.x,b.y-a.y), n=Math.max(1,Math.ceil(len/30));
+  for(let i=1;i<=n;i++){
+    const x=a.x+(b.x-a.x)*i/n, y=a.y+(b.y-a.y)*i/n, before=grime.length+moss.length;
+    grime=grime.filter(g=>Math.hypot(g.u*W-x,g.v*H-y)>R+g.r*.35);
+    moss=moss.filter(m=>{ const p=mossPos(m); return Math.hypot(p.x-x,p.y-y)>R*.7; });
+    if(grime.length+moss.length!==before) grimeDirty=true;
   }
+  for(let i=0;i<3;i++) addFx({t:"busa",x:b.x+rnd(-35,35),y:b.y+rnd(-35,35),vx:rnd(-12,12),vy:rnd(-30,-8),life:rnd(.4,.9),s:rnd(3,8)});
+}
+function cleanAll(){
+  grime=[]; moss=[]; grimeDirty=true;
+  for(let i=0;i<40;i++) addFx({t:"busa",x:rnd(0,W),y:rnd(0,H),vx:rnd(-10,10),vy:rnd(-40,-10),life:rnd(.6,1.4),s:rnd(4,10)});
+  toast("✨ Akuarium kinclong lagi!"); updateUI(); save();
+}
 
-  // Penyimpanan progres otomatis pada browser/perangkat yang sama.
-  const SAVE_KEY = "aquascape_tycoon_save_v1";
-  let saveNoticeUntil = 0;
-
-  function saveGame() {
-    try {
-      const stripLinks = (_key, value) => _key === "mate" ? null : value;
-      const data = {
-        version: 1,
-        savedAt: Date.now(),
-        pop, food, eggs, weeds, coins, time, night, isNight, timers,
-        moss: mossCv.toDataURL("image/png"),
-        grime: grimeCv.toDataURL("image/png")
-      };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(data, stripLinks));
-      saveNoticeUntil = Date.now() + 1400;
-      return true;
-    } catch (err) {
-      console.warn("Progres belum berhasil disimpan:", err);
-      return false;
-    }
+const fishScale=f=>(.42+.58*f.growth)*(f.sex==="betina"?1.06:.96);
+const crowdScale=sp=>clamp(1.08-pop[sp].length/CFG[sp].maks*.36,.72,1);
+const scaleOf=c=>(c.sp==="ikan"?fishScale(c):.45+.55*c.growth)*crowdScale(c.sp);
+const priceOf=c=>{ const [b,a]=CFG[c.sp].harga; return c.growth>=1?a:Math.round((b+(a-b)*c.growth*.5)/50)*50; };
+function sell(c){
+  c.gone=true; pop[c.sp]=pop[c.sp].filter(o=>o!==c);
+  const v=priceOf(c); coins+=v; floatText(c.x,c.y,"+"+rupiah(v));
+}
+function useNet(p){
+  let hit=null, best=Infinity;
+  for(const sp of SPECIES) for(const c of pop[sp]){
+    const d=d2(p,c), r=Math.max(30, 28/view);
+    if(d<r*r && d<best){best=d;hit=c;}
   }
-
-  function loadGame() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const data = JSON.parse(raw);
-      if (!data || data.version !== 1 || !data.pop) return false;
-
-      for (const sp of SPECIES) {
-        if (!Array.isArray(data.pop[sp])) return false;
-      }
-
-      pop = data.pop;
-      for (const sp of SPECIES) {
-        for (const creature of pop[sp]) creature.mate = null;
-      }
-      food = Array.isArray(data.food) ? data.food : [];
-      eggs = Array.isArray(data.eggs) ? data.eggs : [];
-      weeds = Array.isArray(data.weeds) ? data.weeds : [];
-      coins = Number.isFinite(data.coins) ? data.coins : 0;
-      time = Number.isFinite(data.time) ? data.time : 0;
-      night = Number.isFinite(data.night) ? data.night : 0;
-      isNight = Boolean(data.isNight);
-      timers = data.timers && typeof data.timers === "object"
-        ? { ...timers, ...data.timers } : { weed: 0, moss: 0, grime: 0, feed: 0, breed: 0 };
-      fx = [];
-
-      // Pulihkan lapisan lumut dan kotoran akuarium.
-      for (const [url, canvas, context] of [
-        [data.moss, mossCv, ml],
-        [data.grime, grimeCv, gl]
-      ]) {
-        if (typeof url === "string" && url.startsWith("data:image/")) {
-          const image = new Image();
-          image.onload = () => {
-            context.clearRect(0, 0, W, H);
-            context.drawImage(image, 0, 0, W, H);
-          };
-          image.src = url;
-        }
-      }
-
-      root.classList.toggle("night", isNight);
-      ui(".mode").textContent = isNight ? "☀️ Mode Siang" : "🌙 Mode Malam";
-      saveNoticeUntil = Date.now() + 1800;
-      return true;
-    } catch (err) {
-      console.warn("Data simpanan tidak dapat dimuat:", err);
-      return false;
-    }
+  if(!hit) return;
+  if(pop[hit.sp].filter(c=>c.sex===hit.sex).length<=1) return toast("💗 Sisakan sepasang ya!");
+  sell(hit); updateUI();
+}
+function surplus(){
+  const out=[];
+  for(const sp of SPECIES){
+    const keep=["jantan","betina"].map(s=>pop[sp].filter(c=>c.sex===s).sort((a,b)=>b.growth-a.growth)[0]);
+    out.push(...pop[sp].filter(c=>c.growth>=1&&!keep.includes(c)));
   }
+  return out;
+}
+function weedPoint(w,t){
+  const sway=Math.sin(time*1.1+w.p)*w.h*.13;
+  return {x:w.x+sway*t*t, y:H-18-w.h*t};
+}
+function useScissors(p){
+  let hit=null,best=22;
+  for(const w of weeds){ if(w.h<60) continue;
+    for(let t=.2;t<=1;t+=.1){ const q=weedPoint(w,t), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<best){best=d;hit=w;} } }
+  if(!hit) return;
+  for(let i=0;i<8;i++){ const q=weedPoint(hit,rnd(.3,1)); addFx({t:"daun",x:q.x,y:q.y,vx:rnd(-35,35),vy:rnd(-30,5),life:rnd(1,1.8),a:rnd(0,TAU)}); }
+  const gain=Math.max(50,Math.round((hit.h-35)/10)*20); hit.h=35; coins+=gain; floatText(p.x,p.y,"+"+rupiah(gain)); updateUI();
+}
 
-  function dropFood(x, y, n = 3) {
-    for (let i = 0; i < n && food.length < C.maks_pelet; i++)
-      food.push({ x: clamp(x + rnd(-14, 14), 10, W - 10), y: clamp(y + rnd(-8, 8), 8, H - 35),
-                  v: rnd(18, 30), p: rnd(0, TAU), rest: 0 });
+/* ===== PEMBARUAN ===== */
+function every(k,sec,dt,fn){ timers[k]=(timers[k]||0)+dt; while(timers[k]>=sec){ timers[k]-=sec; fn(); } }
+function update(dt){
+  time+=dt; night+=((isNight?1:0)-night)*Math.min(1,dt*2.5);
+  // pakan otomatis mengikuti jumlah ikan supaya tetap bisa berkembang biak
+  every("feed",6,dt,()=>{ const n=clamp(Math.ceil(pop.ikan.length/3),3,36); for(let i=0;i<n;i+=3) dropFood(rnd(40,W-40),14,3); });
+  every("weed",15,dt,()=>{ if(weeds.length<MAKS_TANAMAN) weeds.push(makeWeed(8)); });
+  every("moss",6,dt,addMoss);
+  every("grime",7,dt,addGrime);
+  if(pop.siput.length) every("snail",clamp(40/pop.siput.length,1.5,20),dt,()=>{ if(moss.length) moss.shift(); else if(grime.length){ grime.shift(); grimeDirty=true; } });
+  for(const p of food){ if(p.y<surfaceY(p.x)-3){ p.y+=p.v*dt; p.x+=Math.sin(time*2+p.p)*8*dt; } else p.rest+=dt; }
+  food=food.filter(p=>p.rest<12 || !(p.eaten=true));
+  for(const w of weeds) w.h=Math.min(w.max,w.h+1.2*dt);
+  for(const sp of SPECIES) for(const c of pop[sp]){
+    c.growth=Math.min(1,c.growth+dt/CFG[sp].dewasa); c.cooldown-=dt; c.gulp-=dt;
+    c.face+=(c.dir-c.face)*Math.min(1,dt*7);
+    think(c,dt);
+    if(sp==="ikan") moveFish(c,dt); else if(sp==="udang") moveShrimp(c,dt); else moveWalker(c,dt);
   }
+  every("breed",.25,dt,()=>breed(.25));
+  hatch(dt);
+  for(const p of fx){ p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.t==="daun"){ p.vy=Math.min(24,p.vy+30*dt); p.a+=dt*3; } }
+  fx=fx.filter(p=>p.life>0);
+}
 
-  const isReady = c => c.growth >= 1 && c.cooldown <= 0 &&
-                       (c.sp !== "ikan" || c.energy >= C.syarat_kawin);
-
-  function nearestSample(from, list, maxSample = 16, maxD = Infinity) {
-    const len = list.length;
-    if (!len) return null;
-    let best = null;
-    const count = Math.min(len, maxSample);
-    for (let i = 0; i < count; i++) {
-      const o = len <= maxSample ? list[i] : list[Math.floor(Math.random() * len)];
-      if (!o || o === from) continue;
-      const d = dist(from, o);
-      if (d < maxD) { maxD = d; best = o; }
-    }
-    return best;
+/* ===== GAMBAR ===== */
+const bubbles=Array.from({length:18},()=>({u:Math.random(),y:Math.random(),r:rnd(1.5,4.5),v:rnd(.03,.09),p:rnd(0,TAU)}));
+const GREEN=["#2f9e77","#52b86a","#1f8a86","#7fb84a"], LEAF=["#6ee0ad","#9be38a","#58d0c2","#c3e27a"];
+function drawWeed(w){
+  const tip=weedPoint(w,1), mid=weedPoint(w,.5);
+  curve(ctx,GREEN[w.c],w.w*.6,[w.x,H-18, 2*mid.x-(w.x+tip.x)/2,mid.y, tip.x,tip.y]);
+  ctx.fillStyle=LEAF[w.c]; ctx.beginPath();
+  for(let t=.18,i=0;t<=1;t+=.16,i++){
+    const q=weedPoint(w,t), a=(i%2?-.55:Math.PI+.55)+Math.sin(time*1.4+w.p+i)*.12, r=3+w.w*.9;
+    ctx.moveTo(q.x,q.y); ctx.ellipse(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,r,r*.42,a,Math.PI,Math.PI*3);
   }
-
-  function think(c, dt) {
-    c.think -= dt;
-    if (c.mate && (c.mate.gone || !isReady(c.mate) || !isReady(c))) c.mate = null;
-    if (c.think > 0) return;
-    c.think = rnd(1.0, 2.0);
-    if (c.mate || !isReady(c)) return;
-    const mate = nearestSample(c, pop[c.sp], 18);
-    if (mate && mate.sex !== c.sex && isReady(mate)) c.mate = mate;
+  ctx.fill();
+}
+function mossPos(m){ const r=rocks[m.i%rocks.length]; return {x:r.x+m.u*r.rx, y:r.y-r.ry*Math.sqrt(1-m.u*m.u)+2}; }
+function drawCreature(c){
+  const a=ART[c.sp], s=scaleOf(c);
+  const f=Math.floor((c.phase%TAU+TAU)%TAU/TAU*FRAMES)%FRAMES;
+  const flip=c.sp==="kepiting"?1:(Math.abs(c.face)<.15?.15*(c.dir||1):c.face);
+  const k=view*dpr, cos=c.sp==="ikan"?clamp(c.vy/(Math.abs(c.vx)+60),-.35,.35):0;
+  const rot=cos*Math.sign(flip), cr=Math.cos(rot), sn=Math.sin(rot);
+  ctx.setTransform(k*s*flip*cr, k*s*flip*sn, -k*s*sn, k*s*cr, k*c.x, k*c.y);
+  ctx.drawImage(sprite(c.sp,c.v%a.variants,f), -a.ox,-a.oy,a.w,a.h);
+  if(c.sp==="ikan"){
+    if((time*1.3+c.pace*17)%4<.12){ oval(ctx,15,-3,4.5,4.5,FISH[c.v%6].mid); curve(ctx,"#14283a",1,[11,-3,15,-1,19,-3]); } // kedip
+    if(c.gulp>0) oval(ctx,23,2,2.2,3*Math.abs(Math.sin(c.gulp*18))+.5,"#5b1f2c"); // mulut mengunyah
   }
-
-  function eat(c, pellet) {
-    const idx = food.indexOf(pellet);
-    if (idx !== -1) food.splice(idx, 1);
-    if (c.sp === "ikan") c.energy = Math.min(100, c.energy + C.energi_per_pelet);
-    else c.cooldown -= 4;
+}
+function draw(){
+  const k=view*dpr;
+  ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(bgCv,0,0,cv.width,cv.height);
+  ctx.setTransform(k,0,0,k,0,0);
+  ctx.fillStyle="rgba(255,255,230,.09)";
+  for(let i=0;i<4;i++){ const x=(i+.3)*W/4+Math.sin(time*.35+i*1.7)*30; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+34,0); ctx.lineTo(x+130,H); ctx.lineTo(x+30,H); ctx.fill(); }
+  for(const w of weeds) drawWeed(w);
+  for(const m of moss){ const p=mossPos(m); oval(ctx,p.x,p.y,m.r,m.r*.7,["#69b46c","#8cc56e","#4f9d78"][m.c]); }
+  for(const e of eggs){ oval(ctx,e.x,e.y,4,4,{ikan:"#ffe9a8",udang:"#ffb6a6",kepiting:"#ff8f7a",siput:"#f0c5ee"}[e.sp]); oval(ctx,e.x-1,e.y-1,1.3,1.3,"#fff"); }
+  for(const p of food){ oval(ctx,p.x,p.y,3.6,3.2,"#8a4f1d"); oval(ctx,p.x-.6,p.y-.7,2.3,2,"#e3a052"); }
+  for(const sp of ["siput","kepiting","udang","ikan"]) for(const c of pop[sp]) drawCreature(c);
+  ctx.setTransform(k,0,0,k,0,0);
+  if(night>.01){
+    ctx.fillStyle="rgba(8,14,52,"+night*.62+")"; ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=night*.32;
+    for(let i=0;i<Math.min(30,pop.ikan.length);i++){ const f=pop.ikan[i]; ctx.drawImage(GLOW,f.x-32,f.y-32,64,64); }
+    for(const w of weeds){ const q=weedPoint(w,.95); ctx.drawImage(GLOW,q.x-18,q.y-18,36,36); }
+    ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1;
   }
-
-  const fishSize = f => (f.sex === "jantan" ? 46 : 50) * (0.4 + 0.6 * f.growth);
-
-  function moveFish(f, dt) {
-    f.energy = Math.max(C.energi_minimum, f.energy - C.lapar_per_detik * dt);
-    const pellet = (f.energy < 97 && food.length) ? nearestSample(f, food, 14) : null;
-    const target = pellet || f.mate;
-    let speed = f.energy < 35 ? 24 : 42, dx, dy;
-    if (target) {
-      const d = dist(f, target) || 1;
-      speed = pellet ? 100 : 55 * clamp((d - 25) / 40, 0, 1);
-      dx = (target.x - f.x) / d * speed;
-      dy = (target.y - f.y) / d * speed;
-    } else {
-      f.heading += rnd(-1.6, 1.6) * dt;
-      dx = Math.cos(f.heading) * speed;
-      dy = Math.sin(f.heading) * speed * 0.35;
-      if (f.x < 75)     { dx = speed;  f.heading = 0; }
-      if (f.x > W - 75) { dx = -speed; f.heading = Math.PI; }
-      if (f.y < 60)     dy = speed * 0.5;
-      if (f.y > H - 90) dy = -speed * 0.5;
-    }
-    const k = Math.min(1, dt * (pellet ? 3.5 : 1.6));
-    f.vx += (dx - f.vx) * k; f.vy += (dy - f.vy) * k;
-    f.x = clamp(f.x + f.vx * dt, 20, W - 20);
-    f.y = clamp(f.y + f.vy * dt, 20, H - 35);
-    if (Math.abs(f.vx) > 6) f.dir = Math.sign(f.vx);
-    f.phase += dt * (4 + Math.hypot(f.vx, f.vy) * 0.09);
-    if (pellet && dist(f, pellet) < fishSize(f) * 0.55 + 4) eat(f, pellet);
+  ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=1; ctx.beginPath();
+  for(const b of bubbles){ const y=H-((b.y+time*b.v)%1)*H, x=b.u*W+Math.sin(time*1.5+b.p)*5; ctx.moveTo(x+b.r,y); ctx.arc(x,y,b.r,0,TAU); }
+  ctx.stroke();
+  if(grimeDirty) paintGrime();
+  ctx.drawImage(grimeCv,0,0,W,H);
+  for(const p of fx){
+    ctx.globalAlpha=clamp(p.life,0,1);
+    if(p.t==="teks"){ ctx.font="800 17px system-ui,sans-serif"; ctx.textAlign="center"; ctx.lineWidth=4; ctx.strokeStyle="#4a3000"; ctx.strokeText(p.text,p.x,p.y); ctx.fillStyle="#ffdf6b"; ctx.fillText(p.text,p.x,p.y); }
+    else if(p.t==="daun") oval(ctx,p.x,p.y,7,3,"#7fd9a0",p.a);
+    else if(p.t==="busa") oval(ctx,p.x,p.y,p.s,p.s,"rgba(255,255,255,.65)");
+    else { const s=p.s,x=p.x,y=p.y; ctx.fillStyle="#ff6f9c"; ctx.beginPath(); ctx.moveTo(x,y+s);
+      ctx.bezierCurveTo(x-s*1.7,y-s*.2,x-s*.8,y-s*1.3,x,y-s*.4); ctx.bezierCurveTo(x+s*.8,y-s*1.3,x+s*1.7,y-s*.2,x,y+s); ctx.fill(); }
   }
+  ctx.globalAlpha=1;
+  if(pointer && down && tool==="spons"){ ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.setLineDash([7,6]); ctx.beginPath(); ctx.arc(pointer.x,pointer.y,80,0,TAU); ctx.stroke(); ctx.setLineDash([]); }
+}
 
-  function moveWalker(c, dt) {
-    const crab = c.sp === "kepiting";
-    let speed = crab ? 20 : 7;
-    c.phase += dt * (crab ? 7 : 2.5);
-    if (c.mate) {
-      const dx = c.mate.x - c.x;
-      if (Math.abs(dx) > 18) c.dir = Math.sign(dx); else speed = 0;
-    } else if (c.pause > 0) {
-      c.pause -= dt; speed = 0;
-    } else if (Math.random() < dt * (crab ? 0.3 : 0.06)) {
-      c.pause = rnd(0.8, 2.5);
-      if (Math.random() < 0.5) c.dir *= -1;
-    }
-    c.x += c.dir * speed * dt;
-    if (c.x < 35) c.dir = 1;
-    if (c.x > W - 35) c.dir = -1;
-    c.moving = speed > 0;
-    c.y += (surfaceY(c.x) - (crab ? 7 : 3) - c.y) * Math.min(1, dt * 8);
+/* ===== TAMPILAN ANGKA ===== */
+function updateUI(){
+  for(const sp of SPECIES){ const el=$("s-"+sp); el.lastElementChild.textContent=pop[sp].length; el.classList.toggle("full",pop[sp].length>=CFG[sp].maks); }
+  $("s-tanaman").lastElementChild.textContent=weeds.length;
+  $("coin").textContent="🪙 "+rupiah(coins);
+  const c=cleanliness();
+  $("cleanTxt").textContent="✨ "+c+"%";
+  $("cleanBar").style.width=c+"%"; $("cleanBar").style.background=c>65?"#5ee0a8":c>35?"#ffc445":"#ff7a7a";
+  $("status").textContent = c<45 ? "🧽 Kaca perlu dibersihkan" : SPECIES.every(s=>pop[s].length>=CFG[s].maks) ? "🎉 Akuarium penuh!" :
+    eggs.length ? "🥚 "+eggs.length+" telur menunggu menetas" : "🌿 Ekosistem seimbang";
+}
+
+/* ===== SIMPAN & MUAT ===== */
+function save(){
+  try{
+    const slim={}; for(const sp of SPECIES) slim[sp]=pop[sp].map(c=>({sex:c.sex,v:c.v,x:Math.round(c.x),y:Math.round(c.y),growth:+c.growth.toFixed(2),energy:Math.round(c.energy),cooldown:Math.round(c.cooldown)}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({version:1,W,H,pop:slim,eggs,weeds,coins,isNight,grime,moss}));
+  }catch(e){}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+    if(!d||d.version!==1||!SPECIES.every(s=>Array.isArray(d.pop[s]))) return false;
+    // juga membaca simpanan versi lama (ukuran 800x450)
+    const kx=W/(d.W||800), ky=H/(d.H||450);
+    for(const sp of SPECIES) pop[sp]=d.pop[sp].slice(0,CFG[sp].maks).map(o=>{
+      const c=makeCreature(sp,o.sex,o.x*kx,o.y*ky,false,o.v);
+      c.growth=o.growth; c.energy=o.energy; c.cooldown=o.cooldown; return c; });
+    eggs=(d.eggs||[]).map(e=>({sp:e.sp,x:e.x*kx,y:e.y*ky,t:e.t,v:e.v ?? rndInt(0,ART[e.sp].variants-1)}));
+    weeds=(d.weeds||[]).slice(0,MAKS_TANAMAN).map((w,i)=>({x:w.x*kx,h:Math.min(w.h,w.max),max:w.max,w:Math.min(w.w,6),p:w.p,c:w.c ?? i%4}));
+    coins=+d.coins||0; isNight=!!d.isNight; night=isNight?1:0;
+    grime=d.W&&Array.isArray(d.grime)?d.grime:[]; moss=d.W&&Array.isArray(d.moss)?d.moss:[];
+    return true;
+  }catch(e){ return false; }
+}
+function reset(){
+  coins=0; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
+  for(const k in timers) timers[k]=0;
+  weeds=Array.from({length:14},()=>makeWeed(rnd(40,110)));
+  for(const sp of SPECIES){
+    pop[sp]=[];
+    const n=sp==="ikan"?3:1;
+    for(let i=0;i<n;i++) for(const sex of ["jantan","betina"])
+      pop[sp].push(makeCreature(sp,sex,rnd(.15,.85)*W, sp==="ikan"?rnd(.2,.6)*H:H-rnd(30,70)));
   }
+}
 
-  function moveShrimp(s, dt) {
-    s.phase += dt * 6;
-    const pellet = food.length ? nearestSample(s, food, 10, 180) : null;
-    const target = (pellet && pellet.y > H - 180) ? pellet : s.mate;
-    let dx, dy;
-    if (target) {
-      const d = dist(s, target) || 1;
-      const speed = (target === pellet) ? 50 : 30 * clamp((d - 18) / 30, 0, 1);
-      dx = (target.x - s.x) / d * speed;
-      dy = (target.y - s.y) / d * speed;
-    } else {
-      if (s.x < 70) s.dir = 1;
-      if (s.x > W - 70) s.dir = -1;
-      dx = s.dir * 20;
-      dy = Math.sin(time * 1.8 + s.phase * 0.2) * 14;
-    }
-    s.vx += (dx - s.vx) * Math.min(1, dt * 3);
-    s.vy += (dy - s.vy) * Math.min(1, dt * 3);
-    s.x = clamp(s.x + s.vx * dt, 25, W - 25);
-    s.y = clamp(s.y + s.vy * dt, H - 140, surfaceY(s.x) - 8);
-    if (Math.abs(s.vx) > 4) s.dir = Math.sign(s.vx);
-    if (pellet && target === pellet && dist(s, pellet) < 16) eat(s, pellet);
-  }
+/* ===== KONTROL ===== */
+const toPoint=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; };
+cv.addEventListener("pointerdown",e=>{
+  e.preventDefault(); const p=toPoint(e); down=true; pointer=p;
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  if(tool==="pakan") dropFood(p.x,p.y,5); else if(tool==="serok") useNet(p); else if(tool==="gunting") useScissors(p); else scrub(p,p);
+});
+cv.addEventListener("pointermove",e=>{ const p=toPoint(e); if(down&&tool==="spons") scrub(pointer,p); pointer=p; });
+for(const n of ["pointerup","pointercancel"]) cv.addEventListener(n,()=>{ down=false; updateUI(); });
+const HINT={pakan:"Ketuk air untuk menebar pelet",serok:"Ketuk seekor hewan untuk menjualnya",gunting:"Ketuk tanaman tinggi untuk memangkas",spons:"Geser jari untuk menggosok kaca"};
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{
+  tool=b.dataset.tool; document.querySelectorAll("[data-tool]").forEach(o=>o.classList.toggle("on",o===b)); toast(HINT[tool]);
+});
+$("mode").onclick=()=>{ isNight=!isNight; $("mode").textContent=isNight?"☀️":"🌙"; };
+$("cleanAll").onclick=cleanAll;
+$("sell").onclick=()=>{
+  const list=surplus(); if(!list.length) return toast("Belum ada hewan dewasa berlebih");
+  const total=list.reduce((s,c)=>s+priceOf(c),0);
+  ask("Jual "+list.length+" hewan?","Kamu akan mendapat "+rupiah(total)+". Sepasang dari tiap jenis tetap tinggal.",()=>{
+    list.forEach(c=>{ if(!c.gone) sell(c); }); toast("💰 Terjual "+rupiah(total)); updateUI(); save(); });
+};
+$("reset").onclick=()=>ask("Mulai dari awal?","Semua hewan dan koin akan dihapus.",()=>{ reset(); save(); updateUI(); });
 
-  function breed(dt) {
-    for (const sp of SPECIES) {
-      const list = pop[sp];
-      if (list.length < 2) continue;
-      const checkCount = Math.min(list.length, 20);
-      for (let i = 0; i < checkCount; i++) {
-        const m = list.length <= 20 ? list[i] : list[Math.floor(Math.random() * list.length)];
-        if (m.sex !== "jantan" || !isReady(m)) continue;
-        const g = m.mate && !m.mate.gone && isReady(m.mate) ? m.mate : null;
-        if (!g || dist(m, g) >= PAIR[sp]) { m.love = 0; continue; }
-        m.love += dt;
-        addFx({ type: "hati", x: (m.x + g.x) / 2 + rnd(-15, 15), y: Math.min(m.y, g.y) - 15,
-                vx: 0, vy: -26, life: 1.2, s: rnd(4, 7) });
-        if (m.love < 2) continue;
-        const n = rndInt(C[sp].telur[0], C[sp].telur[1]);
-        for (let j = 0; j < n; j++)
-          eggs.push({ sp, x: clamp(g.x + rnd(-24, 24), 25, W - 25), y: g.y, t: 0 });
-        const crowd = C.rem_kepadatan > 0 ? 1 + Math.pow(list.length / C.rem_kepadatan, 2) : 1;
-        for (const p of [m, g]) {
-          p.cooldown = C[sp].jeda * crowd; p.mate = null; p.love = 0;
-          if (sp === "ikan") p.energy -= 20;
-        }
-      }
-    }
-  }
+/* ===== MULAI ===== */
+function icons(){
+  for(const sp of SPECIES){ $("s-"+sp).firstElementChild.src=sprite(sp,sp==="ikan"?1:0,0).toDataURL(); }
+}
+resize();
+if(!load()) reset();
+$("mode").textContent=isNight?"☀️":"🌙";
+icons(); updateUI();
+let rsT; new ResizeObserver(()=>{ clearTimeout(rsT); rsT=setTimeout(()=>{ resize(); draw(); },120); }).observe($("tank"));
 
-  function hatch(dt) {
-    const waiting = [];
-    for (const e of eggs) {
-      e.t += dt;
-      e.y = Math.min(surfaceY(e.x) - 4, e.y + 28 * dt);
-      if (e.t < C[e.sp].menetas) { waiting.push(e); continue; }
-      const males = pop[e.sp].filter(c => c.sex === "jantan").length;
-      const females = pop[e.sp].length - males;
-      const sex = males < females ? "jantan" : females < males ? "betina" : pick(["jantan", "betina"]);
-      pop[e.sp].push(makeCreature(e.sp, sex, e.x, e.y - 6, true));
-    }
-    eggs = waiting;
-  }
-
-  const priceOf = c => {
-    const [baby, adult] = C.harga[c.sp];
-    return c.growth >= 1 ? adult : Math.round((baby + (adult - baby) * c.growth * 0.5) / 50) * 50;
-  };
-  function remove(c) {
-    c.gone = true;
-    pop[c.sp] = pop[c.sp].filter(o => o !== c);
-    earn(c.x, c.y, priceOf(c));
-  }
-
-  function useNet(x, y) {
-    const p = { x, y };
-    let hit = null, best = Infinity;
-    for (const sp of SPECIES) {
-      const list = pop[sp].slice(0, REND[sp]);
-      for (const c of list) {
-        const d = dist(p, c);
-        if (d < (c.sp === "ikan" ? fishSize(c) * 0.7 : 22) && d < best) {
-          best = d; hit = c;
-        }
-      }
-    }
-    if (!hit) return;
-    if (pop[hit.sp].filter(c => c.sex === hit.sex).length <= 1) {
-      floatText(hit.x, hit.y - 20, "Sisakan sepasang ya! 💗", "#e0527f");
-      return;
-    }
-    remove(hit);
-  }
-
-  function sellAll() {
-    let sold = 0;
-    for (const sp of SPECIES) {
-      const keep = ["jantan", "betina"].map(sex =>
-        pop[sp].filter(c => c.sex === sex).sort((a, b) => b.growth - a.growth)[0]);
-      for (const c of pop[sp].filter(c => c.growth >= 1 && !keep.includes(c))) { remove(c); sold++; }
-    }
-    if (!sold) floatText(W / 2, H / 2, "Belum ada dewasa yang bisa dijual", "#36516b");
-  }
-
-  function weedPoint(w, t) {
-    const sway = Math.sin(time * 1.1 + w.p) * w.h * 0.12, y0 = H - 16;
-    const bez = (a, b, c, d) =>
-      Math.pow(1 - t, 3) * a + 3 * Math.pow(1 - t, 2) * t * b + 3 * (1 - t) * t * t * c + Math.pow(t, 3) * d;
-    return { x: bez(w.x, w.x - sway * 0.5, w.x + sway, w.x + sway * 0.7),
-             y: bez(y0, y0 - w.h * 0.35, y0 - w.h * 0.7, y0 - w.h) };
-  }
-
-  function useScissors(x, y) {
-    let hit = null, best = 18;
-    const count = Math.min(weeds.length, REND.tanaman);
-    for (let i = 0; i < count; i++) {
-      const w = weeds[i];
-      if (w.h < 60) continue;
-      for (let t = 0.25; t <= 1; t += 0.25) {
-        const q = weedPoint(w, t), d = Math.hypot(q.x - x, q.y - y);
-        if (d < best) { best = d; hit = w; }
-      }
-    }
-    if (!hit) return;
-    const cut = hit.h - 35;
-    for (let i = 0; i < 8; i++) {
-      const q = weedPoint(hit, rnd(0.35, 1));
-      addFx({ type: "daun", x: q.x, y: q.y, vx: rnd(-35, 35), vy: rnd(-30, 5),
-              life: rnd(1.2, 2.0), a: rnd(0, TAU), color: hit.color });
-    }
-    hit.h = 35;
-    earn(x, y, Math.max(50, Math.round(cut / 10) * C.harga_potongan_per_10px));
-  }
-
-  function scrub(a, b) {
-    const R = C.ukuran_spons, steps = Math.max(1, Math.ceil(dist(a, b) / (R / 3)));
-    for (const g of [gl, ml]) {
-      g.save();
-      g.globalCompositeOperation = "destination-out";
-      for (let i = 1; i <= steps; i++) {
-        const x = a.x + (b.x - a.x) * i / steps, y = a.y + (b.y - a.y) * i / steps;
-        const r = g.createRadialGradient(x, y, R * 0.4, x, y, R);
-        r.addColorStop(0, "rgba(0,0,0,.85)"); r.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = r; g.fillRect(x - R, y - R, R * 2, R * 2);
-      }
-      g.restore();
-    }
-    for (let i = 0; i < 2; i++)
-      addFx({ type: "busa", x: b.x + rnd(-R, R) * 0.7, y: b.y + rnd(-R, R) * 0.7,
-              vx: rnd(-12, 12), vy: rnd(-25, -5), life: rnd(0.5, 1.0), s: rnd(3, 8) });
-  }
-
-  function every(key, sec, dt, fn) {
-    if (sec <= 0) return;
-    timers[key] += dt;
-    while (timers[key] >= sec) { timers[key] -= sec; fn(); }
-  }
-
-  const bubbles = Array.from({ length: 22 }, () => ({
-    x: rnd(0, W), y: rnd(0, H), r: rnd(1.5, 5), v: rnd(14, 36), p: rnd(0, TAU) }));
-  const bokeh = Array.from({ length: 20 }, () => ({
-    x: rnd(0, W), y: rnd(20, H - 70), r: rnd(1.5, 7), p: rnd(0, TAU), v: rnd(0.4, 1.2) }));
-
-  function update(dt) {
-    time += dt;
-    night += ((isNight ? 1 : 0) - night) * Math.min(1, dt * 2.5);
-    every("feed", C.pakan_otomatis_detik, dt, () => dropFood(rnd(80, W - 80), 12, 3));
-    every("weed", C.tanaman.tunas_tiap_detik, dt, () => weeds.push(makeWeed(8)));
-    every("moss", C.lumut_per_detik > 0 ? 1 / C.lumut_per_detik : 0, dt, () => addMoss(1));
-    every("grime", C.kotor_per_detik > 0 ? 1 / C.kotor_per_detik : 0, dt, () => addGrime(1));
-
-    for (const b of bubbles) {
-      b.y -= b.v * dt;
-      if (b.y < -10) { b.y = H + 10; b.x = rnd(0, W); }
-    }
-    for (const p of food) {
-      if (p.y < surfaceY(p.x) - 3) {
-        p.y += p.v * dt;
-        p.x += Math.sin(time * 2 + p.p) * 8 * dt;
-      } else p.rest += dt;
-    }
-    food = food.filter(p => p.rest < 15);
-    for (const w of weeds) w.h = Math.min(w.max, w.h + C.tanaman.tumbuh_per_detik * dt);
-
-    for (const sp of SPECIES) {
-      const list = pop[sp];
-      for (const c of list) {
-        c.growth = Math.min(1, c.growth + dt / C[sp].dewasa);
-        c.cooldown -= dt;
-        c.face += (c.dir - c.face) * Math.min(1, dt * 6);
-        think(c, dt);
-        if (sp === "ikan") moveFish(c, dt);
-        else if (sp === "udang") moveShrimp(c, dt);
-        else moveWalker(c, dt);
-      }
-    }
-    every("breed", 0.5, dt, () => breed(0.5));
-    hatch(dt);
-
-    for (const p of fx) {
-      p.life -= dt;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.type === "koin") p.vy += 220 * dt;
-      if (p.type === "daun") {
-        p.vy = Math.min(22, p.vy + 30 * dt);
-        p.x += Math.sin(time * 4 + p.a) * 20 * dt;
-        p.a += dt * 3;
-      }
-    }
-    fx = fx.filter(p => p.life > 0);
-  }
-
-  function drawWater() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, K.air[0]);
-    g.addColorStop(0.5, K.air[1]);
-    g.addColorStop(1, K.air[2]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    const haze=ctx.createLinearGradient(0,70,0,H);
-    haze.addColorStop(0,"rgba(255,255,255,.10)");haze.addColorStop(.55,"rgba(31,112,145,.02)");
-    haze.addColorStop(1,"rgba(12,66,91,.17)");ctx.fillStyle=haze;ctx.fillRect(0,0,W,H);
-    for (let i = 0; i < 5; i++) {
-      const x = 60 + i * 160 + Math.sin(time * 0.35 + i * 1.7) * 30;
-      const ray = ctx.createLinearGradient(0, 0, 0, H * 0.85);
-      ray.addColorStop(0, "rgba(255,255,240,.3)");
-      ray.addColorStop(1, "rgba(255,255,240,0)");
-      ctx.fillStyle = ray;
-      ctx.beginPath();
-      ctx.moveTo(x, 0); ctx.lineTo(x + 36, 0); ctx.lineTo(x + 145, H); ctx.lineTo(x + 25, H);
-      ctx.fill();
-    }
-  }
-
-  function drawWeed(w, showLeaves) {
-    const p1=weedPoint(w,0),p2=weedPoint(w,.5),p3=weedPoint(w,1);
-    ctx.save();ctx.lineCap="round";
-    const stem=ctx.createLinearGradient(p1.x,p1.y,p3.x,p3.y);
-    stem.addColorStop(0,"#397f70");stem.addColorStop(1,w.color);
-    line(stem,Math.max(2,w.w*.55),[p1.x,p1.y,p2.x,p2.y,p3.x,p3.y]);
-    if(showLeaves&&w.h>30) for(let j=1;j<=4;j++){
-      const t=j/5,q=weedPoint(w,t),side=j%2?1:-1,len=5+w.w*.8;
-      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(side*.55+Math.sin(time+w.p)*.08);
-      const leaf=ctx.createLinearGradient(0,-2,side*len,3);
-      leaf.addColorStop(0,"#b4e5c7");leaf.addColorStop(1,w.color);
-      ctx.fillStyle=leaf;ctx.beginPath();ctx.moveTo(0,0);
-      ctx.quadraticCurveTo(side*len*.35,-7,side*len,0);
-      ctx.quadraticCurveTo(side*len*.35,7,0,0);ctx.fill();
-      ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=.7;
-      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(side*len*.82,0);ctx.stroke();ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawFish(f) {
-    const s=fishSize(f),male=f.sex==="jantan",wave=Math.sin(f.phase);
-    const pal=male?["#77d8d0","#278e9d","#e7fff1"]:["#ffb6c9","#e779a5","#fff0dc"];
-    ctx.save();ctx.translate(f.x,f.y);
-    ctx.scale(Math.abs(f.face)<.12?.12*f.dir:f.face,1);
-    ctx.rotate(clamp(f.vy/(Math.abs(f.vx)+50),-.32,.32));
-    ctx.shadowColor="rgba(17,65,90,.25)";ctx.shadowBlur=7;ctx.shadowOffsetY=3;
-    const tail=ctx.createLinearGradient(-s*.4,-s*.3,-s*1.05,s*.3);
-    tail.addColorStop(0,pal[1]);tail.addColorStop(1,pal[0]);ctx.fillStyle=tail;
-    ctx.beginPath();ctx.moveTo(-s*.38,0);ctx.quadraticCurveTo(-s*.72,-s*.12,-s*1.02,-s*.42+wave*2);
-    ctx.quadraticCurveTo(-s*.88,0,-s*1.02,s*.42+wave*2);
-    ctx.quadraticCurveTo(-s*.62,s*.12,-s*.38,0);ctx.fill();
-    ctx.shadowBlur=0;ctx.fillStyle=pal[1];ctx.beginPath();ctx.moveTo(-s*.22,-s*.22);
-    ctx.quadraticCurveTo(-s*.05,-s*.62,s*.22,-s*.25);ctx.quadraticCurveTo(0,-s*.3,-s*.22,-s*.22);ctx.fill();
-    ctx.beginPath();ctx.moveTo(-s*.12,s*.22);ctx.quadraticCurveTo(s*.05,s*.48,s*.27,s*.22);
-    ctx.quadraticCurveTo(0,s*.28,-s*.12,s*.22);ctx.fill();
-    const body=ctx.createLinearGradient(0,-s*.38,0,s*.38);
-    body.addColorStop(0,pal[2]);body.addColorStop(.36,pal[0]);body.addColorStop(1,pal[1]);
-    ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(s*.53,0);
-    ctx.bezierCurveTo(s*.40,-s*.35,-s*.10,-s*.42,-s*.48,-s*.08);
-    ctx.quadraticCurveTo(-s*.55,0,-s*.48,s*.08);
-    ctx.bezierCurveTo(-s*.10,s*.42,s*.40,s*.35,s*.53,0);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.42)";ctx.beginPath();ctx.moveTo(s*.02,s*.02);
-    ctx.quadraticCurveTo(-s*.10,s*.30,-s*.30,s*.20);ctx.quadraticCurveTo(-s*.18,s*.02,s*.02,s*.02);ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.34)";ctx.lineWidth=.8;
-    for(let i=0;i<3;i++)for(let j=0;j<2;j++){ctx.beginPath();ctx.arc(-s*.12+i*s*.13,-s*.12+j*s*.13,s*.075,-.8,.8);ctx.stroke();}
-    ctx.strokeStyle="rgba(24,91,103,.28)";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(s*.27,0,s*.12,-.9,.9);ctx.stroke();
-    ellipse(s*.31,-s*.075,s*.075,s*.075,"#fff");ellipse(s*.33,-s*.075,s*.043,s*.048,"#263c50");
-    ellipse(s*.345,-s*.095,s*.016,s*.016,"#fff");ctx.restore();
-  }
-
-  const painters = {
-    siput(s) {
-      const shell=ctx.createRadialGradient(-6,-13,1,0,-7,15);
-      shell.addColorStop(0,"#fff0d8");shell.addColorStop(.42,s.color);shell.addColorStop(1,"#9d718f");
-      ellipse(0,0,14,4.8,"rgba(39,72,76,.18)");ellipse(1,-2,13,5.2,"#f5dfc9");
-      ellipse(-3,-9,10.5,10,shell);
-      ctx.strokeStyle="rgba(255,248,232,.9)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-3,-9,6,-.8,4.9);ctx.stroke();
-      ctx.strokeStyle="rgba(113,76,92,.45)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(-3,-9,3,-.5,4.8);ctx.stroke();
-      line("#f1c6b5",1.4,[7,-3,10,-11,12,-12]);
-      ellipse(10,-12,1.8,1.8,"#fff");ellipse(12,-12,1.1,1.1,"#44384b");
-    },
-    kepiting(c) {
-      const wave=Math.sin(time*3+c.phase*.3)*2.2;
-      for(let side of [-1,1])for(let i=0;i<3;i++){
-        const y=-1+i*4,x=side*(8+i*1.2);
-        line("#a94f56",1.8,[side*5,y,x,y+3+wave*.2,side*(15+i),y+7+wave]);
-        ellipse(side*(15+i),y+7+wave,1.8,1.8,"#ffd0b6");
-      }
-      for(let side of [-1,1]){
-        line(c.color,2.8,[side*7,-7,side*13,-13-wave,side*17,-17-wave]);
-        ellipse(side*18,-18-wave,4.8,4.2,c.color);
-        line("#ffe1d3",1,[side*17,-20-wave,side*20,-16-wave]);
-      }
-      const shell=ctx.createLinearGradient(0,-11,0,9);
-      shell.addColorStop(0,"#ffd4c4");shell.addColorStop(.45,c.color);shell.addColorStop(1,"#b94e59");
-      ellipse(0,0,12.5,8.8,shell);
-      ctx.strokeStyle="rgba(255,235,220,.5)";ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,-1,8,4.8,0,Math.PI,TAU);ctx.stroke();
-      line("#a94f56",1.5,[-5,-7,-5,-12,5,-12,5,-7]);
-      for(const x of [-5,5]){ellipse(x,-13,2.7,3,"#fff5e8");ellipse(x+.5,-13,1.35,1.7,"#29364a");ellipse(x+.9,-13.8,.55,.55,"#fff");}
-    },
-    udang(s) {
-      const sway=Math.sin(s.phase)*1.7;
-      line("rgba(255,238,226,.95)",.9,[7,-3,17,-12+sway,27,-16+sway]);
-      line("rgba(255,238,226,.8)",.8,[7,-2,19,-6-sway,30,-8-sway]);
-      const segs=[[-12,1,5.5],[-5,0,6],[2,0,5.5],[8,-1,4.5]];
-      segs.forEach(([x,y,r])=>{
-        const g=ctx.createLinearGradient(x,y-r,x,y+r);
-        g.addColorStop(0,"#ffe0d9");g.addColorStop(.45,s.color);g.addColorStop(1,"#d87578");
-        ellipse(x,y+sway*.15,r,3.7,g,-.12);
-        ctx.strokeStyle="rgba(255,245,235,.75)";ctx.lineWidth=.8;ctx.beginPath();ctx.arc(x,y,r,-1.15,1.15);ctx.stroke();
-      });
-      ellipse(-19,2,5,3.2,"#e98e91",-.45);ellipse(-22,0,3.2,2.2,"#ffc7b8",-.7);
-      for(let i=0;i<4;i++)line("rgba(255,230,220,.9)",.8,[i*3-8,3,i*3-7,7+Math.sin(s.phase+i)*1.2]);
-      ellipse(10,-2,2,2.2,"#fff0e8");ellipse(10.7,-2,1,1.2,"#3c4655");
-    }
-  };
-
-  function drawCritter(c) {
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    const k = 0.45 + 0.55 * c.growth;
-    ctx.scale(k * (c.sp === "kepiting" ? 1 : c.dir), k);
-    painters[c.sp](c);
-    ctx.restore();
-  }
-
-  function drawNight() {
-    if (night < 0.01) return;
-    ctx.fillStyle = "rgba(10,18,60," + (night * 0.66) + ")";
-    ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    const lamp = ctx.createRadialGradient(W / 2, -60, 20, W / 2, -60, 430);
-    lamp.addColorStop(0, "rgba(150,190,255," + (night * 0.5) + ")");
-    lamp.addColorStop(1, "rgba(90,100,220,0)");
-    ctx.fillStyle = lamp; ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = night * (0.55 + 0.15 * Math.sin(time * 1.5));
-    const wCount = Math.min(weeds.length, 30);
-    for (let i = 0; i < wCount; i++) {
-      const q = weedPoint(weeds[i], 0.9);
-      ctx.drawImage(GLOW_PLANT, q.x - 24, q.y - 24, 48, 48);
-    }
-    ctx.globalAlpha = night * 0.32;
-    const fCount = Math.min(pop.ikan.length, 30);
-    for (let i = 0; i < fCount; i++) {
-      const f = pop.ikan[i];
-      ctx.drawImage(GLOW_LIFE, f.x - 32, f.y - 32, 64, 64);
-    }
-    ctx.restore();
-  }
-
-  function drawFx(p) {
-    ctx.save();
-    ctx.globalAlpha = clamp(p.life, 0, 1);
-    if (p.type === "teks") {
-      ctx.font = "bold 16px 'Segoe UI',sans-serif"; ctx.textAlign = "center";
-      ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.strokeText(p.text, p.x, p.y);
-      ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
-    } else if (p.type === "koin") {
-      ellipse(p.x, p.y, p.s * Math.abs(Math.cos(time * 9 + p.s)) + 1, p.s, "#ffc93c");
-    } else if (p.type === "daun") {
-      ellipse(p.x, p.y, 7, 3, p.color, p.a);
-    } else if (p.type === "busa") {
-      ellipse(p.x, p.y, p.s, p.s, "rgba(255,255,255,.6)");
-    } else {
-      const s = p.s;
-      ctx.translate(p.x, p.y);
-      ctx.fillStyle = "#ff6f9c";
-      ctx.beginPath(); ctx.moveTo(0, s);
-      ctx.bezierCurveTo(-s * 1.7, -s * 0.2, -s * 0.8, -s * 1.3, 0, -s * 0.4);
-      ctx.bezierCurveTo(s * 0.8, -s * 1.3, s * 1.7, -s * 0.2, 0, s);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function draw() {
-    drawWater();
-    for (const b of bokeh) {
-      const a = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(time * b.v + b.p));
-      ellipse(b.x + Math.sin(time * 0.2 + b.p) * 10, b.y, b.r, b.r, "rgba(255,255,255," + a + ")");
-    }
-    ctx.save();ctx.globalAlpha=.22;
-    for(let i=0;i<15;i++){
-      const x=18+i*56,base=H-24,h=45+(i*29%85);
-      ctx.strokeStyle=i%2?"#246f68":"#3d8b79";ctx.lineWidth=3;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(x,base);ctx.quadraticCurveTo(x-8,base-h*.55,x+Math.sin(time*.7+i)*7,base-h);ctx.stroke();
-    }
-    ctx.restore();
-    ctx.globalAlpha = 0.9;
-    const wMax = Math.min(weeds.length, REND.tanaman);
-    const showLeaves = weeds.length <= 50;
-    for (let i = 0; i < wMax; i++) drawWeed(weeds[i], showLeaves);
-    ctx.globalAlpha = 1;
-
-    ctx.drawImage(floorCv, 0, 0);
-    ctx.drawImage(mossCv, 0, 0);
-    for (let i = 0; i < Math.min(eggs.length, 60); i++) {
-      const e = eggs[i];
-      ellipse(e.x, e.y, 4, 4, e.sp === "ikan" ? "#fff0c4" : K[e.sp][0]);
-    }
-    for (const p of food) ellipse(p.x, p.y, 3.5, 3.5, "#c9834c");
-
-    for (const sp of ["siput", "kepiting", "udang"]) {
-      const list = pop[sp], lim = Math.min(list.length, REND[sp]);
-      for (let i = 0; i < lim; i++) drawCritter(list[i]);
-    }
-    const fLim = Math.min(pop.ikan.length, REND.ikan);
-    for (let i = 0; i < fLim; i++) drawFish(pop.ikan[i]);
-
-    drawNight();
-    for (const b of bubbles) {
-      const x = b.x + Math.sin(time * 1.5 + b.p) * 5;
-      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, TAU); ctx.stroke();
-    }
-    ctx.drawImage(grimeCv, 0, 0);
-    fx.forEach(drawFx);
-    if (pointer) {
-      ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      const iconMap = { pakan: "🍤", serok: "🥅", gunting: "✂️", spons: "🧽" };
-      ctx.fillText(iconMap[tool] || "🍤", pointer.x + 14, pointer.y + 14);
-      ctx.textBaseline = "alphabetic";
-    }
-  }
-
-  function updateUI() {
-    for (const sp of SPECIES) {
-      const el = ui(".c-" + sp);
-      if (el) el.textContent = ICON[sp] + " " + pop[sp].length;
-    }
-    ui(".c-tanaman").textContent = "🌿 " + weeds.length;
-    ui(".coin").textContent = "🪙 " + rupiah(coins);
-    const clean = cleanliness();
-    ui(".clean").textContent = "✨ Kebersihan " + clean + "%";
-    ui(".status").textContent =
-      clean < 50 ? "🧽 Kaca perlu digosok" :
-      eggs.length ? "🥚 " + eggs.length + " telur" :
-      pop.ikan.some(f => f.energy < 35) ? "🍽️ Ikan lapar" : "🌿 Ekosistem seimbang";
-  }
-
-  const toPoint = e => {
-    const r = cv.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
-  };
-  cv.addEventListener("pointerdown", e => {
-    const p = toPoint(e);
-    down = true; pointer = p;
-    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
-    if (tool === "pakan") dropFood(p.x, p.y);
-    else if (tool === "serok") useNet(p.x, p.y);
-    else if (tool === "gunting") useScissors(p.x, p.y);
-    else scrub(p, p);
-    updateUI();
-  });
-  cv.addEventListener("pointermove", e => {
-    const p = toPoint(e);
-    if (down && tool === "spons") scrub(pointer, p);
-    pointer = p;
-  });
-  for (const name of ["pointerup", "pointercancel"])
-    cv.addEventListener(name, () => down = false);
-  cv.addEventListener("pointerleave", () => { if (!down) pointer = null; });
-
-  root.querySelectorAll("[data-tool]").forEach(btn => btn.onclick = () => {
-    tool = btn.dataset.tool;
-    root.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === btn));
-  });
-  ui(".mode").onclick = () => {
-    isNight = !isNight;
-    root.classList.toggle("night", isNight);
-    ui(".mode").textContent = isNight ? "☀️ Mode Siang" : "🌙 Mode Malam";
-  };
-  ui(".sell").onclick = () => { sellAll(); updateUI(); };
-  ui(".reset").onclick = () => { if (confirm("Reset akan menghapus seluruh progres akuarium. Lanjutkan?")) { reset(); saveGame(); updateUI(); } };
-
-  let last = performance.now(), uiTimer = 0;
-  function loop(now) {
-    if (!cv.isConnected) return;
-    const dt = clamp((now - last) / 1000, 0, 0.05);
-    last = now;
-    try {
-      update(dt);
-      draw();
-    } catch (err) {
-      ctx.fillStyle = "#e0527f";
-      ctx.font = "16px monospace";
-      ctx.fillText("ERR: " + err.message, 20, 40);
-      return;
-    }
-    uiTimer -= dt;
-    if (uiTimer <= 0) { updateUI(); uiTimer = 0.4; }
-    requestAnimationFrame(loop);
-  }
-
-  buildFloor();
-  if (!loadGame()) {
-    reset();
-    saveGame();
-  }
-  updateUI();
-
-  // Simpan berkala agar perubahan terakhir tidak hilang saat pemain keluar.
-  const autoSaveId = window.setInterval(saveGame, 2000);
-  window.addEventListener("pagehide", () => {
-    saveGame();
-    window.clearInterval(autoSaveId);
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") saveGame();
-  });
-
+let last=performance.now(), uiT=0, slow=0;
+function loop(now){
+  const real=Math.max(0,(now-last)/1000); last=now;
+  const dt=Math.min(real,.2), n=Math.max(1,Math.ceil(dt/.034)); // waktu permainan tetap sesuai jam walau fps turun
+  for(let i=0;i<n;i++) update(dt/n);
+  draw();
+  // HP lemah: turunkan ketajaman otomatis agar tetap mulus
+  slow = real>.028 && real<.2 ? slow+1 : Math.max(0,slow-1);
+  if(slow>90 && dpr>1){ dpr=Math.max(1,dpr-.5); slow=0; resize(); draw(); }
+  uiT-=dt; if(uiT<=0){ updateUI(); uiT=.5; }
   requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+setInterval(save,5000);
+window.addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
+
+window.__aqua={ fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
+  counts:()=>Object.fromEntries(SPECIES.map(s=>[s,pop[s].length])), run(sec){ for(let i=0;i<sec*30;i++) update(1/30); updateUI(); },
+  sheet(){ const [c,g]=mk(900,420); g.fillStyle="#3f93ad"; g.fillRect(0,0,900,420); SPECIES.forEach((sp,r)=>{ for(let i=0;i<ART[sp].variants;i++) g.drawImage(sprite(sp,i,2),i*150,r*105,ART[sp].w*1.35,ART[sp].h*1.35); }); return c.toDataURL(); } };
 })();
 </script>
-</main></body></html>
+</body>
+</html>
