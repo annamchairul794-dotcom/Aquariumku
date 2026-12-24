@@ -161,6 +161,7 @@ const rupiah = n => "Rp " + Math.round(n).toLocaleString("id-ID");
 let W = 800, H = 450, view = 1, dpr = Math.min(window.devicePixelRatio || 1, 2);
 let pop = {ikan:[],udang:[],kepiting:[],siput:[]};
 let food = [], eggs = [], fx = [], weeds = [], grime = [], moss = [];
+let nets = [];
 let coins = 0, time = 0, night = 0, isNight = false;
 let tool = "pakan", pointer = null, down = false, grimeDirty = true;
 const timers = {weed:0, moss:0, grime:0, feed:0, breed:0, snail:0};
@@ -537,7 +538,56 @@ function useNet(p){
   }
   if(!hit) return;
   if(pop[hit.sp].filter(c=>c.sex===hit.sex).length<=1) return toast("💗 Sisakan sepasang ya!");
-  sell(hit); updateUI();
+  // koin dihitung sekarang (aman walau game ditutup), animasi menyusul
+  hit.gone=true; pop[hit.sp]=pop[hit.sp].filter(o=>o!==hit);
+  const value=priceOf(hit); coins+=value;
+  const side=hit.x<W/2?1:-1;   // tangan datang dari sisi yang lebih lega
+  nets.push({c:hit, x0:hit.x, y0:hit.y, size:hit.sp==="ikan"?1:.85, side, t:0, value, caught:false});
+  updateUI(); save();
+}
+
+/* ===== TANGAN & TANGGOK ===== */
+const SWOOP=.35, LIFT=.85;
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+function netPos(n){
+  if(n.t<SWOOP){ const k=ease(n.t/SWOOP);   // ayunan melengkung dari bawah ke arah hewan
+    return {x:n.x0+n.side*110*(1-k), y:n.y0-90*(1-k)+Math.sin(k*Math.PI)*45, a:n.side*.7*(1-k)}; }
+  const k=ease(Math.min(1,(n.t-SWOOP)/LIFT));
+  return {x:n.x0+n.side*30*k+Math.sin(k*9)*5, y:n.y0+(-90-n.y0)*k, a:-n.side*.18*Math.sin(k*Math.PI)};
+}
+function updateNets(dt){
+  for(const n of nets){
+    n.t+=dt;
+    if(!n.caught && n.t>=SWOOP){ n.caught=true; floatText(n.x0,n.y0-30,"+"+rupiah(n.value));
+      for(let i=0;i<10;i++) addFx({t:"busa",x:n.x0+rnd(-28,28),y:n.y0+rnd(-20,20),vx:rnd(-30,30),vy:rnd(-60,-15),life:rnd(.4,.9),s:rnd(2,5)}); }
+    n.c.phase+=dt*22;   // meronta
+  }
+  nets=nets.filter(n=>n.t<SWOOP+LIFT);
+}
+function drawNet(x,y,side,angle,prey){
+  const k=view*dpr, R=34;
+  const base=()=>{ ctx.setTransform(k,0,0,k,k*x,k*y); ctx.rotate(angle); ctx.scale(side,1); };
+  base();
+  // kantong jaring
+  const bag=new Path2D(); bag.moveTo(-R,0); bag.bezierCurveTo(-R*.95,R*1.7, R*.95,R*1.7, R,0); bag.ellipse(0,0,R,10,0,0,Math.PI);
+  ctx.fillStyle="rgba(225,250,255,.22)"; ctx.fill(bag);
+  if(prey){   // hewan di dalam kantong
+    const c=prey, keep={x:c.x,y:c.y,vx:c.vx,vy:c.vy};
+    c.x=x+Math.sin(c.phase*.9)*5; c.y=y+20+Math.cos(c.phase*1.3)*3; c.vx=60; c.vy=Math.sin(c.phase*.7)*25;
+    drawCreature(c); Object.assign(c,keep); base();
+  }
+  ctx.save(); ctx.clip(bag); ctx.strokeStyle="rgba(240,253,255,.6)"; ctx.lineWidth=.8; ctx.beginPath();
+  for(let i=-90;i<=90;i+=9){ ctx.moveTo(i-35,-12); ctx.lineTo(i+35,62); ctx.moveTo(i+35,-12); ctx.lineTo(i-35,62); }
+  ctx.stroke(); ctx.restore();
+  // bingkai dan gagang
+  path(ctx,"#8a5a2b",6,[R-2,-2, R+58,-52]); path(ctx,"#d69a5a",2.4,[R,-4, R+56,-52]);
+  ctx.strokeStyle="#f4fbff"; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(0,0,R,10,0,0,TAU); ctx.stroke();
+  // lengan baju, telapak, dan jari menggenggam gagang
+  path(ctx,"#2f7fb5",22,[R+74,-70, R+165,-150]); path(ctx,"#eaf6ff",23,[R+73,-69, R+80,-75]);
+  path(ctx,"#f2b88f",15,[R+52,-48, R+70,-66]);
+  oval(ctx,R+55,-52,13,11,"#f7c39b",-.75);
+  for(let i=0;i<4;i++) path(ctx,"#e9a87e",5.6,[R+41+i*6.4,-44-i*5.8, R+50+i*6.4,-35-i*5.8]);
+  path(ctx,"#f7c39b",6.5,[R+56,-62, R+43,-55]);
 }
 function surplus(){
   const out=[];
@@ -580,7 +630,7 @@ function update(dt){
     if(sp==="ikan") moveFish(c,dt); else if(sp==="udang") moveShrimp(c,dt); else moveWalker(c,dt);
   }
   every("breed",.25,dt,()=>breed(.25));
-  hatch(dt);
+  hatch(dt); updateNets(dt);
   for(const p of fx){ p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.t==="daun"){ p.vy=Math.min(24,p.vy+30*dt); p.a+=dt*3; } }
   fx=fx.filter(p=>p.life>0);
 }
@@ -645,6 +695,12 @@ function draw(){
       ctx.bezierCurveTo(x-s*1.7,y-s*.2,x-s*.8,y-s*1.3,x,y-s*.4); ctx.bezierCurveTo(x+s*.8,y-s*1.3,x+s*1.7,y-s*.2,x,y+s); ctx.fill(); }
   }
   ctx.globalAlpha=1;
+  for(const n of nets){ const p=netPos(n); ctx.setTransform(k,0,0,k,0,0); drawNet(p.x,p.y,n.side,p.a, n.t>=SWOOP?n.c:null);
+    if(n.t<SWOOP){ drawCreature(n.c); } }
+  ctx.setTransform(k,0,0,k,0,0);
+  // di komputer, tanggok mengikuti kursor
+  if(pointer && pointer.mouse && tool==="serok" && !nets.length) drawNet(pointer.x,pointer.y,pointer.x<W/2?1:-1,0,null);
+  ctx.setTransform(k,0,0,k,0,0);
   if(pointer && down && tool==="spons"){ ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.setLineDash([7,6]); ctx.beginPath(); ctx.arc(pointer.x,pointer.y,80,0,TAU); ctx.stroke(); ctx.setLineDash([]); }
 }
 
@@ -684,7 +740,7 @@ function load(){
   }catch(e){ return false; }
 }
 function reset(){
-  coins=0; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
+  coins=0; nets=[]; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
   for(const k in timers) timers[k]=0;
   weeds=Array.from({length:14},()=>makeWeed(rnd(40,110)));
   for(const sp of SPECIES){
@@ -702,9 +758,10 @@ cv.addEventListener("pointerdown",e=>{
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
   if(tool==="pakan") dropFood(p.x,p.y,5); else if(tool==="serok") useNet(p); else if(tool==="gunting") useScissors(p); else scrub(p,p);
 });
-cv.addEventListener("pointermove",e=>{ const p=toPoint(e); if(down&&tool==="spons") scrub(pointer,p); pointer=p; });
+cv.addEventListener("pointermove",e=>{ const p=toPoint(e); if(down&&tool==="spons") scrub(pointer,p); pointer=p; if(e.pointerType==="mouse") p.mouse=true; });
+cv.addEventListener("pointerleave",()=>{ pointer=null; });
 for(const n of ["pointerup","pointercancel"]) cv.addEventListener(n,()=>{ down=false; updateUI(); });
-const HINT={pakan:"Ketuk air untuk menebar pelet",serok:"Ketuk seekor hewan untuk menjualnya",gunting:"Ketuk tanaman tinggi untuk memangkas",spons:"Geser jari untuk menggosok kaca"};
+const HINT={pakan:"Ketuk air untuk menebar pelet",serok:"Ketuk hewan, tanggok akan menyeroknya",gunting:"Ketuk tanaman tinggi untuk memangkas",spons:"Geser jari untuk menggosok kaca"};
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{
   tool=b.dataset.tool; document.querySelectorAll("[data-tool]").forEach(o=>o.classList.toggle("on",o===b)); toast(HINT[tool]);
 });
@@ -745,7 +802,7 @@ setInterval(save,5000);
 window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
 
-window.__aqua={ fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
+window.__aqua={ first(){ const c=pop.ikan[0], r=cv.getBoundingClientRect(); return [r.left+c.x*r.width/W, r.top+c.y*r.height/H]; }, fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
   counts:()=>Object.fromEntries(SPECIES.map(s=>[s,pop[s].length])), run(sec){ for(let i=0;i<sec*30;i++) update(1/30); updateUI(); },
   sheet(){ const [c,g]=mk(900,420); g.fillStyle="#3f93ad"; g.fillRect(0,0,900,420); SPECIES.forEach((sp,r)=>{ for(let i=0;i<ART[sp].variants;i++) g.drawImage(sprite(sp,i,2),i*150,r*105,ART[sp].w*1.35,ART[sp].h*1.35); }); return c.toDataURL(); } };
 })();
