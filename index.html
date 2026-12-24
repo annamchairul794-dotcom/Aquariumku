@@ -936,7 +936,157 @@ function buy(v){
 }
 $("shop").onclick=openShop;
 $("shopClose").onclick=()=>$("shopModal").classList.remove("show");
+/* ===== TANTANGAN =====
+   Tempel seluruh isi file ini TEPAT DI ATAS baris:  /* ===== MULAI ===== *\/
+*/
+const X_KEY = SAVE_KEY + "_x";
+const baruX = () => ({air:100, tagihan:240, tunggak:0, pesan:null, tunggu:90, rep:0, jeda:0});
+let X = baruX(), jamJerat = 0, bangkrut = false;
+HARGA.gunting = 40000;
 
+const tahap = w => w.h<60 ? 0 : (w.age||0)>=240 ? 2 : (w.age||0)>=120 ? 1 : 0;
+const diSemak = (f,w) => Math.abs(f.x-w.x)<34 && f.y>H-18-w.h;
+const biayaTagihan = () => 30000 + SPECIES.reduce((n,s)=>n+pop[s].length,0)*500;
+
+/* --- tambah tombol --- */
+function tombol(id,fn){
+  const b=document.createElement("button"); b.className="act glassbox"; b.id=id; b.onclick=fn;
+  document.querySelector(".acts").append(b); return b;
+}
+tombol("air",()=>{
+  if(X.jeda>0) return toast("💧 Tunggu "+Math.ceil(X.jeda)+" detik, ikan bisa stres");
+  if(coins<20000) return toast("🪙 Ganti air butuh "+rupiah(20000));
+  coins-=20000; X.air=Math.min(100,X.air+35); X.jeda=60; toast("💧 Air diganti"); updateUI(); save();
+});
+tombol("pesan",()=>{
+  const p=X.pesan; if(!p) return toast("Belum ada pesanan");
+  const ada=surplus().filter(c=>c.sp==="ikan"&&c.v===p.v&&!c.jerat);
+  if(ada.length<p.n) return toast("Ikan "+NAMA[p.v]+" dewasa berlebih baru "+ada.length+" dari "+p.n);
+  const bayar=Math.round(p.bayar*(1+X.rep*.1));
+  ada.slice(0,p.n).forEach(sell); coins+=bayar; X.rep++; X.pesan=null; X.tunggu=60;
+  toast("📦 Pesanan terkirim, bonus "+rupiah(bayar)); updateUI(); save();
+});
+tombol("tagih",()=>toast("🧾 "+rupiah(biayaTagihan())+" dalam "+Math.ceil(X.tagihan)+" detik. Menunggak "+X.tunggak+"/3"));
+
+/* --- kematian mengotori air --- */
+const dieAsli=die;
+die=c=>{ dieAsli(c); X.air=Math.max(0,X.air-4); };
+
+/* --- aturan tiap saat --- */
+const hidupAsli=hidup;
+hidup=dt=>{
+  hidupAsli(dt);
+  const sisa=food.filter(p=>p.rest>1).length;
+  const jumlah=SPECIES.reduce((n,s)=>n+pop[s].length,0);
+  X.air=clamp(X.air-dt*(.03+jumlah*.0008+sisa*.008+grime.length*.003),0,100);
+  X.jeda-=dt;
+
+  // semak: lebih cepat saat terang dan saat pakan berlebih
+  for(const w of weeds) w.age = w.h<40 ? 0 : (w.age||0)+dt*(lampuNyala()?1:.4)*(sisa>10?2:1);
+
+  // air racun atau kaca sangat kotor
+  const risiko=(X.air<40?.0015:0)+(cleanliness()<40?.0005:0);
+  if(risiko) for(const sp of SPECIES) for(const c of [...pop[sp]]) if(Math.random()<dt*risiko) die(c);
+
+  // jeratan, dicek tiap detik, paling banyak 2 ikan
+  jamJerat+=dt;
+  if(jamJerat>=1){
+    jamJerat=0;
+    let kena=pop.ikan.filter(f=>f.jerat).length;
+    for(const w of weeds) if(tahap(w)===2) for(const f of pop.ikan)
+      if(kena<2 && !f.jerat && diSemak(f,w) && Math.random()<.04){
+        f.jerat={t:20,w}; kena++; toast("❗ Ikan terjerat! Gunting semaknya");
+      }
+  }
+
+  // tagihan
+  X.tagihan-=dt;
+  if(X.tagihan<=0){
+    const biaya=biayaTagihan(); X.tagihan=240;
+    if(coins>=biaya){ coins-=biaya; X.tunggak=0; toast("🧾 Tagihan dibayar "+rupiah(biaya)); }
+    else if(++X.tunggak>=3) bangkrut=true;
+    else toast("⚠️ Tagihan belum terbayar ("+X.tunggak+"/3)");
+  }
+
+  // pesanan
+  if(X.pesan){
+    X.pesan.t-=dt;
+    if(X.pesan.t<=0){ X.pesan=null; X.tunggu=60; X.rep=Math.max(0,X.rep-1); toast("📦 Pesanan hangus, reputasi turun"); }
+  } else if((X.tunggu-=dt)<=0 && pop.ikan.length){
+    const n=rndInt(3,5);
+    X.pesan={v:pick(pop.ikan).v, n, t:180, bayar:n*15000};
+    toast("📦 Pesanan baru masuk");
+  }
+};
+
+const updateAsli=update;
+update=dt=>{
+  updateAsli(dt);
+  if(!lampuNyala()) for(const sp of SPECIES) for(const c of pop[sp])   // gelap: tumbuh lebih lambat
+    if(c.growth<1) c.growth=Math.max(0,c.growth-dt/CFG[sp].dewasa*.6);
+  if(bangkrut){ bangkrut=false; reset(); save(); ask("Bangkrut!","Tagihan tidak terbayar 3 kali. Akuarium dimulai dari awal.",null); }
+};
+
+/* --- gerak ikan di semak --- */
+const gerakAsli=moveFish;
+moveFish=(f,dt)=>{
+  if(f.jerat){
+    const j=f.jerat;
+    if(j.w.h<60){ f.jerat=null; toast("💚 Ikan berhasil diselamatkan"); }
+    else { f.phase+=dt*18; f.mate=null; f.cooldown=Math.max(f.cooldown,5); if((j.t-=dt)<=0) die(f); return; }
+  }
+  gerakAsli(f,dt);
+  if(weeds.some(w=>tahap(w)>0 && diSemak(f,w))){ f.x-=f.vx*dt*.5; f.y-=f.vy*dt*.5; }
+};
+
+/* --- semak liar membuat gunting cepat aus --- */
+const guntingAsli=useScissors;
+useScissors=p=>{
+  const liar=()=>weeds.filter(w=>tahap(w)===2).length, a=liar();
+  guntingAsli(p);
+  if(liar()<a){ gunting=Math.max(0,gunting-4); updateUI(); }
+};
+
+/* --- gambar --- */
+const rumputAsli=drawWeed;
+drawWeed=w=>{
+  rumputAsli(w);
+  const s=tahap(w); if(!s) return;
+  for(let i=1;i<=4*s;i++){
+    const q=weedPoint(w,i/(4*s+1));
+    oval(ctx,q.x+(i%2?1:-1)*9*s,q.y,8+4*s,5+2*s,s===2?"rgba(20,75,45,.88)":"rgba(45,130,80,.6)",i);
+  }
+};
+const drawAsli=draw;
+draw=()=>{
+  drawAsli();
+  const k=view*dpr; ctx.setTransform(k,0,0,k,0,0);
+  if(X.air<60){ ctx.fillStyle="rgba(120,130,20,"+(60-X.air)/200+")"; ctx.fillRect(0,0,W,H); }
+  ctx.font="800 16px system-ui,sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#fff";
+  for(const f of pop.ikan) if(f.jerat) ctx.fillText("❗"+Math.ceil(f.jerat.t),f.x,f.y-24);
+};
+
+const uiAsli=updateUI;
+updateUI=()=>{
+  uiAsli();
+  $("air").textContent="💧 Air "+Math.round(X.air)+"%";
+  const p=X.pesan;
+  $("pesan").textContent=p ? "📦 "+p.n+" "+NAMA[p.v]+" · "+Math.ceil(p.t)+"d" : "📦 Menunggu";
+  $("tagih").textContent="🧾 "+Math.ceil(X.tagihan)+"d"+(X.tunggak?" ⚠️"+X.tunggak:"");
+};
+
+/* --- simpan, muat, ulang --- */
+const saveAsli=save;
+save=()=>{ saveAsli(); try{ localStorage.setItem(X_KEY,JSON.stringify({...X,umur:weeds.map(w=>Math.round(w.age||0))})); }catch(e){} };
+const loadAsli=load;
+load=()=>{
+  if(!loadAsli()) return false;
+  try{ const d=JSON.parse(localStorage.getItem(X_KEY));
+    if(d){ const {umur=[],...sisa}=d; X={...baruX(),...sisa}; weeds.forEach((w,i)=>w.age=umur[i]||0); } }catch(e){}
+  return true;
+};
+const resetAsli=reset;
+reset=()=>{ resetAsli(); X=baruX(); coins=200000; };
 /* ===== MULAI ===== */
 function icons(){
   for(const sp of SPECIES){ $("s-"+sp).firstElementChild.src=sprite(sp,sp==="ikan"?1:0,0).toDataURL(); }
