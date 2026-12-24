@@ -15,7 +15,7 @@
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
   .glassbox{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:16px}
   header{display:flex;align-items:center;gap:8px}
-  h1{font-size:clamp(15px,4.4vw,22px);white-space:nowrap;margin-right:auto;letter-spacing:.2px}
+  h1{font-size:clamp(14px,4vw,22px);white-space:nowrap;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .coin{padding:8px 13px;font-weight:800;font-size:14px;color:#3b2600;border-radius:99px;white-space:nowrap;
     background:linear-gradient(180deg,#ffe9a3,#ffc445);box-shadow:0 3px 0 #b97d12}
   .round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
@@ -43,7 +43,15 @@
   .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:11.5px;font-weight:700;min-height:52px}
   .tool.on{background:linear-gradient(180deg,#7ff0d0,#35bfa8);color:#053127;border-color:#bfffee;box-shadow:0 3px 0 #1c7d70}
-  .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .act.sell{grid-column:span 2}
+  .act.off{opacity:.55}
+  .res{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .res .lab{font-size:10.5px;gap:3px}
+  .tool em{font-style:normal;opacity:.75;font-size:10px}
+  .card #supply{display:grid;grid-template-columns:1fr 1fr;margin-bottom:6px}
+  .card #supply button{padding:6px;font-size:12px;line-height:1.35}
+  #supply small{display:block;font-weight:600;opacity:.7}
   .act.shopbtn{background:linear-gradient(180deg,#ffe9a3,#ffc445);color:#3b2600}
   #shopList{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
   .card #shopList button{display:flex;flex-direction:column;align-items:center;padding:8px 2px;font-size:12px}
@@ -60,9 +68,13 @@
   .card button{flex:1;min-height:44px;border-radius:13px;font-weight:800;background:#dcebf3}
   .card button.yes{background:#17708c;color:#fff}
   @media (orientation:landscape) and (max-height:560px){
-    .app{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto auto auto minmax(0,1fr);max-width:none;row-gap:5px}
-    .tank{grid-column:1;grid-row:1/5}
-    header,.hud,.stats,.dock{grid-column:2}
+    .app{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto auto auto auto minmax(0,1fr);max-width:none;row-gap:5px}
+    .tank{grid-column:1;grid-row:1/6}
+    header,.hud,.res,.stats,.dock{grid-column:2}
+    .res{gap:3px}
+    .res .meter{padding:3px 4px}
+    .res .lab{font-size:9px}
+    .act{font-size:11px}
     h1{display:none}
     header{justify-content:space-between}
     .round{width:34px;height:34px}
@@ -76,7 +88,7 @@
     .tools{grid-template-columns:repeat(4,1fr);gap:4px}
     .tool{min-height:42px;padding:3px 0;font-size:9.5px;border-radius:12px}
     .tool svg{width:19px;height:19px}
-    .acts{grid-template-columns:1fr 1fr;gap:4px}
+    .acts{gap:4px}
     .act{min-height:32px;font-size:11.5px}
   }
 </style>
@@ -86,7 +98,7 @@
   <header>
     <h1>🪸 Aquascape Tycoon</h1>
     <span class="coin" id="coin">🪙 Rp 0</span>
-    <button class="round glassbox" id="mode" aria-label="Ganti siang atau malam">🌙</button>
+    <button class="round glassbox" id="mode" aria-label="Lampu">💡</button>
   </header>
 
   <div class="hud">
@@ -94,6 +106,12 @@
       <div class="lab"><span id="status">🌿 Memuat...</span><span id="cleanTxt">100%</span></div>
       <div class="bar"><i id="cleanBar"></i></div>
     </div>
+  </div>
+
+  <div class="res">
+    <div class="meter glassbox"><div class="lab"><span>🟤 Pelet</span><span id="vPelet"></span></div><div class="bar"><i id="bPelet"></i></div></div>
+    <div class="meter glassbox"><div class="lab"><span>⚡ Daya</span><span id="vDaya"></span></div><div class="bar"><i id="bDaya"></i></div></div>
+    <div class="meter glassbox"><div class="lab"><span>🫧 O₂</span><span id="vOks"></span></div><div class="bar"><i id="bOks"></i></div></div>
   </div>
 
   <div class="stats">
@@ -118,15 +136,16 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="9" cy="8" rx="7" ry="5"/><path d="M2 9c1 7 4 9 7 9s6-2 7-9M6 9l2 8M12 9l-2 8M15 12l6 10"/></svg>Serok
       </button>
       <button class="tool glassbox" data-tool="gunting">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16 18 3M16 16 6 3"/></svg>Gunting
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16 18 3M16 16 6 3"/></svg>Gunting <em id="vGunting"></em>
       </button>
       <button class="tool glassbox" data-tool="spons">
-        <svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="4" fill="#ffd85c" stroke="#8a6500"/><rect x="3" y="7" width="18" height="5" rx="2.5" fill="#4ec98f" stroke="#1d7550"/><g fill="#c79a12"><circle cx="8" cy="16" r="1.3"/><circle cx="14" cy="15" r="1"/><circle cx="17" cy="17" r="1.2"/></g></svg>Spons
+        <svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="4" fill="#ffd85c" stroke="#8a6500"/><rect x="3" y="7" width="18" height="5" rx="2.5" fill="#4ec98f" stroke="#1d7550"/><g fill="#c79a12"><circle cx="8" cy="16" r="1.3"/><circle cx="14" cy="15" r="1"/><circle cx="17" cy="17" r="1.2"/></g></svg>Spons <em id="vSpons"></em>
       </button>
     </div>
     <div class="acts">
-      <button class="act clean" id="cleanAll">✨ Bersihkan Semua</button>
-      <button class="act shopbtn" id="shop">🛒 Toko Ikan</button>
+      <button class="act shopbtn" id="shop">🛒 Toko</button>
+      <button class="act glassbox" id="pump">🫧 Pompa</button>
+      <button class="act clean" id="cleanAll">✨ Bersihkan</button>
       <button class="act sell" id="sell">💰 Jual Kelebihan</button>
       <button class="act glassbox" id="reset">↺ Reset</button>
     </div>
@@ -134,7 +153,9 @@
 </main>
 
 <div class="modal" id="shopModal">
-  <div class="card"><h3>🛒 Toko Ikan</h3><p>Sepasang (jantan dan betina) <b>Rp 6.000</b></p>
+  <div class="card"><h3>🛒 Toko</h3><p id="money"></p>
+    <div id="supply"></div>
+    <p>🐟 Ikan sepasang <b>Rp 30.000</b></p>
     <div id="shopList"></div>
     <div><button id="shopClose">Tutup</button></div>
   </div>
@@ -152,12 +173,12 @@
 /* ===== PENGATURAN ===== */
 const SPECIES = ["ikan","udang","kepiting","siput"];
 const CFG = {
-  ikan:     {maks:150, telur:[3,5], jeda:22, dewasa:32, menetas:5, harga:[500,2500]},
-  udang:    {maks:90,  telur:[2,4], jeda:26, dewasa:30, menetas:5, harga:[300,1000]},
-  kepiting: {maks:50,  telur:[2,3], jeda:32, dewasa:40, menetas:6, harga:[400,1500]},
-  siput:    {maks:50,  telur:[2,3], jeda:32, dewasa:40, menetas:6, harga:[200,800]}
+  ikan:     {maks:150, telur:[3,5], jeda:22, dewasa:32, menetas:5, harga:[1000,5000]},
+  udang:    {maks:90,  telur:[2,4], jeda:26, dewasa:30, menetas:5, harga:[500,2000]},
+  kepiting: {maks:50,  telur:[2,3], jeda:32, dewasa:40, menetas:6, harga:[800,3000]},
+  siput:    {maks:50,  telur:[2,3], jeda:32, dewasa:40, menetas:6, harga:[400,1500]}
 };
-const SYARAT_KAWIN = 45, MAKS_PELET = 90, MAKS_TANAMAN = 36, MAKS_KOTOR = 45, MAKS_LUMUT = 140;
+const SYARAT_KAWIN = 35, MAKS_PELET = 160, MAKS_TANAMAN = 36, MAKS_KOTOR = 45, MAKS_LUMUT = 140;
 const SAVE_KEY = "aquascape_tycoon_save_v1";
 const TAU = Math.PI*2, FRAMES = 12, SS = 1.8;
 
@@ -174,6 +195,9 @@ let W = 800, H = 450, view = 1, dpr = Math.min(window.devicePixelRatio || 1, 2);
 let pop = {ikan:[],udang:[],kepiting:[],siput:[]};
 let food = [], eggs = [], fx = [], weeds = [], grime = [], moss = [];
 let nets = [];
+let stok = 400, daya = 100, oksigen = 100, gunting = 100, spons = 100, pompa = true;
+const HARGA = {pelet:300000, listrik:100000, gunting:150000, spons:50000}, ISI_KARUNG = 1500;
+const WATT = {lampu:.025, pompa:.035};   // persen daya per detik
 let coins = 0, time = 0, night = 0, isNight = false;
 let tool = "pakan", pointer = null, down = false, grimeDirty = true;
 const timers = {weed:0, moss:0, grime:0, feed:0, breed:0, snail:0};
@@ -396,7 +420,7 @@ function makeCreature(sp,sex,x,y,baby=false,v){
     heading:rnd(0,TAU), phase:rnd(0,TAU), pace:rnd(.85,1.2), pause:0, dart:0, gulp:0, food:null};
 }
 const makeWeed = h => ({x:rnd(14,W-14), h, max:rnd(.5,1)*Math.min(220,H*.42), w:rnd(3,6), p:rnd(0,TAU), c:rndInt(0,3)});
-const ready = c => c.growth>=1 && c.cooldown<=0 && (c.sp!=="ikan" || c.energy>=SYARAT_KAWIN);
+const ready = c => c.growth>=1 && c.cooldown<=0 && c.energy>=SYARAT_KAWIN;
 
 function nearest(from,list,ok,max=Infinity){
   let best=null, bd=max*max;
@@ -406,8 +430,8 @@ function nearest(from,list,ok,max=Infinity){
 function think(c,dt){
   if(c.mate && (c.mate.gone || !ready(c.mate) || !ready(c))) c.mate=null;
   c.think-=dt; if(c.think>0) return; c.think=rnd(.35,.7);
-  if(c.sp==="ikan") c.food = c.energy<95 ? nearest(c,food,p=>!p.eaten) : null;
-  else if(c.sp==="udang") c.food = nearest(c,food,p=>!p.eaten && p.y>H-190, 190);
+  if(c.sp==="ikan") c.food = c.energy<95 ? nearest(c,food,p=>!p.eaten && !p.sink) : null;
+  else if(c.sp==="udang") c.food = nearest(c,food,p=>!p.eaten && !p.sink && p.y>H-190, 190);
   if(!c.mate && c.sex==="jantan" && ready(c)){
     const m=nearest(c,pop[c.sp],o=>o.sex==="betina" && !o.mate && ready(o) && (c.sp!=="ikan" || o.v===c.v));
     if(m){ c.mate=m; m.mate=c; }
@@ -415,12 +439,12 @@ function think(c,dt){
 }
 function eat(c){
   c.food.eaten=true; food.splice(food.indexOf(c.food),1); c.food=null; c.gulp=.35;
-  c.energy=Math.min(100,c.energy+25); if(c.sp!=="ikan") c.cooldown-=3;
+  c.energy=Math.min(100,c.energy+25); c.starve=0; if(c.sp!=="ikan") c.cooldown-=3;
 }
 
 /* Kecepatan tidak bergantung pada jumlah ikan maupun rasa lapar */
 function moveFish(f,dt){
-  f.energy=Math.max(20, f.energy-.4*dt);
+  
   if(f.food && f.food.eaten) f.food=null;
   const t=f.food || f.mate;
   let sp, dx, dy;
@@ -481,10 +505,10 @@ function breed(dt){
       if(fx.length<60) addFx({t:"hati",x:(m.x+g.x)/2+rnd(-10,10),y:Math.min(m.y,g.y)-16,vx:0,vy:-26,life:1,s:rnd(4,6)});
       if(m.love<1.5) continue;
       const n=Math.min(rndInt(...C.telur), C.maks-total);
-      for(let i=0;i<n;i++) eggs.push({sp,x:clamp(g.x+rnd(-22,22),20,W-20),y:g.y,t:0,v:sp==="ikan" ? m.v : Math.random()<.5?m.v:g.v});
+      for(let i=0;i<n;i++) eggs.push({sp,en:Math.min(m.energy,g.energy)-15,x:clamp(g.x+rnd(-22,22),20,W-20),y:g.y,t:0,v:sp==="ikan" ? m.v : Math.random()<.5?m.v:g.v});
       total+=n;
       const crowd=1+(list.length/C.maks)**2;
-      for(const p of [m,g]){ p.cooldown=C.jeda*crowd*rnd(.8,1.2); p.mate=null; p.love=0; if(sp==="ikan") p.energy-=8; }
+      for(const p of [m,g]){ p.cooldown=C.jeda*crowd*rnd(.8,1.2); p.mate=null; p.love=0; p.energy-=10; }
     }
   }
 }
@@ -495,7 +519,7 @@ function hatch(dt){
     const kin=e.sp==="ikan" ? pop.ikan.filter(c=>c.v===e.v) : pop[e.sp];
     const males=kin.filter(c=>c.sex==="jantan").length, females=kin.length-males;
     const sex=males<females?"jantan":females<males?"betina":pick(["jantan","betina"]);
-    if(pop[e.sp].length<CFG[e.sp].maks) pop[e.sp].push(makeCreature(e.sp,sex,e.x,e.y-6,true,e.v));
+    if(pop[e.sp].length<CFG[e.sp].maks){ const bayi=makeCreature(e.sp,sex,e.x,e.y-6,true,e.v); bayi.energy=Math.max(5,e.en??40); pop[e.sp].push(bayi); }
     return false;
   });
 }
@@ -507,13 +531,18 @@ const floatText=(x,y,text)=>addFx({t:"teks",x:clamp(x,60,W-60),y:Math.max(y,30),
 let toastT;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2400); }
 let onYes=null;
-function ask(title,text,fn){ $("mTitle").textContent=title; $("mText").textContent=text; onYes=fn; $("modal").classList.add("show"); }
+function ask(title,text,fn){ $("mTitle").textContent=title; $("mText").textContent=text; onYes=fn; $("mNo").style.display=fn?"":"none"; $("mYes").textContent=fn?"Ya":"Mengerti"; $("modal").classList.add("show"); }
 $("mNo").onclick=()=>$("modal").classList.remove("show");
 $("mYes").onclick=()=>{ $("modal").classList.remove("show"); if(onYes) onYes(); };
 
-function dropFood(x,y,n=4){
-  for(let i=0;i<n&&food.length<MAKS_PELET;i++)
-    food.push({x:clamp(x+rnd(-18,18),10,W-10), y:clamp(y+rnd(-10,10),8,H-40), v:rnd(18,30), p:rnd(0,TAU), rest:0});
+function dropFood(x,y){
+  if(stok<=0) return toast("🟤 Pelet habis! Beli karung di Toko");
+  const total=SPECIES.reduce((n,s)=>n+pop[s].length,0);
+  const n=Math.min(clamp(Math.ceil(total/8),6,30), stok, MAKS_PELET-food.length), lebar=18+n*3;
+  for(let i=0;i<n;i++)
+    food.push({x:clamp(x+rnd(-lebar,lebar),10,W-10), y:clamp(y+rnd(-14,14),8,H-40),
+      v:i%4===3?rnd(90,130):rnd(18,30), sink:i%4===3, p:rnd(0,TAU), rest:0});   // 1 dari 4 cepat tenggelam untuk penghuni dasar
+  stok-=n;
 }
 const addMoss=()=>{ if(moss.length<MAKS_LUMUT){ const i=rndInt(0,999); moss.push({i,u:rnd(-.85,.85),r:rnd(2,4.5),c:rndInt(0,2)}); } };
 const addGrime=()=>{ if(grime.length<MAKS_KOTOR){ let u=Math.random(); if(Math.random()<.5) u=Math.random()<.5?u*.12:1-u*.12;
@@ -521,7 +550,10 @@ const addGrime=()=>{ if(grime.length<MAKS_KOTOR){ let u=Math.random(); if(Math.r
 const cleanliness=()=>Math.round(clamp(100 - grime.reduce((s,g)=>s+g.a*g.r*g.r,0)/(W*H)*330 - moss.length*.12, 0,100));
 
 function scrub(a,b){
-  const R=80, len=Math.hypot(b.x-a.x,b.y-a.y), n=Math.max(1,Math.ceil(len/30));
+  if(spons<=0) return toast("🧽 Spons sudah hancur! Beli baru di Toko");
+  const R=80, len=Math.hypot(b.x-a.x,b.y-a.y);
+  spons=Math.max(0,spons-.05-len/500);
+  const n=Math.max(1,Math.ceil(len/30));
   for(let i=1;i<=n;i++){
     const x=a.x+(b.x-a.x)*i/n, y=a.y+(b.y-a.y)*i/n, before=grime.length+moss.length;
     grime=grime.filter(g=>Math.hypot(g.u*W-x,g.v*H-y)>R+g.r*.35);
@@ -531,6 +563,8 @@ function scrub(a,b){
   for(let i=0;i<3;i++) addFx({t:"busa",x:b.x+rnd(-35,35),y:b.y+rnd(-35,35),vx:rnd(-12,12),vy:rnd(-30,-8),life:rnd(.4,.9),s:rnd(3,8)});
 }
 function cleanAll(){
+  if(spons<10) return toast("🧽 Spons tidak cukup, beli baru di Toko");
+  spons-=10;
   grime=[]; moss=[]; grimeDirty=true;
   for(let i=0;i<40;i++) addFx({t:"busa",x:rnd(0,W),y:rnd(0,H),vx:rnd(-10,10),vy:rnd(-40,-10),life:rnd(.6,1.4),s:rnd(4,10)});
   toast("✨ Akuarium kinclong lagi!"); updateUI(); save();
@@ -617,26 +651,76 @@ function weedPoint(w,t){
   return {x:w.x+sway*t*t, y:H-18-w.h*t};
 }
 function useScissors(p){
+  if(gunting<=0) return toast("✂️ Gunting rusak! Beli baru di Toko");
   let hit=null,best=22;
   for(const w of weeds){ if(w.h<60) continue;
     for(let t=.2;t<=1;t+=.1){ const q=weedPoint(w,t), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<best){best=d;hit=w;} } }
   if(!hit) return;
   for(let i=0;i<8;i++){ const q=weedPoint(hit,rnd(.3,1)); addFx({t:"daun",x:q.x,y:q.y,vx:rnd(-35,35),vy:rnd(-30,5),life:rnd(1,1.8),a:rnd(0,TAU)}); }
-  const gain=Math.max(50,Math.round((hit.h-35)/10)*20); hit.h=35; coins+=gain; floatText(p.x,p.y,"+"+rupiah(gain)); updateUI();
+  const gain=Math.max(50,Math.round((hit.h-35)/10)*20); hit.h=35; coins+=gain*3; gunting=Math.max(0,gunting-2); floatText(p.x,p.y,"+"+rupiah(gain*3)); updateUI();
+}
+
+/* ===== KEHIDUPAN: lapar, oksigen, listrik ===== */
+const BEBAN={ikan:1,udang:.4,kepiting:.5,siput:.3};
+const lampuNyala=()=>!isNight && daya>0, pompaNyala=()=>pompa && daya>0;
+let matiBaru=0, matiT=0;
+function die(c){
+  c.gone=true; pop[c.sp]=pop[c.sp].filter(o=>o!==c); matiBaru++;
+  addFx({t:"mati",c,x:c.x,y:c.y,vx:0,vy:c.sp==="ikan"?-35:0,life:3.5});
+}
+function hidup(dt){
+  daya=Math.max(0, daya-dt*((isNight?0:WATT.lampu)+(pompa?WATT.pompa:0)));
+  const beban=SPECIES.reduce((n,s)=>n+pop[s].length*BEBAN[s],0);
+  oksigen=clamp(oksigen+dt*((pompaNyala()?1.5:.25+weeds.length*.004)-beban*.004),0,100);
+  for(const sp of SPECIES) for(const c of [...pop[sp]]){
+    c.energy=Math.max(0,c.energy-(sp==="ikan"?.2:.12)*dt);
+    c.starve=c.energy<=0 ? (c.starve||0)+dt : 0;
+    if(c.starve>90*c.pace || (oksigen<20 && Math.random()<dt*.012)) die(c);
+  }
+  // penghuni dasar memakan pelet yang sudah sampai di dasar
+  for(const p of food){
+    if(p.eaten || p.rest<1) continue;
+    let best=null;
+    for(const sp of ["udang","kepiting","siput"]) for(const c of pop[sp]) if(c.energy<80 && (!best||c.energy<best.energy)) best=c;
+    if(!best) break;
+    best.energy=Math.min(100,best.energy+45); best.starve=0; p.eaten=true;
+  }
+  food=food.filter(p=>!p.eaten);
+  matiT+=dt; if(matiBaru && matiT>4){ toast("💀 "+matiBaru+" hewan mati"); matiBaru=0; matiT=0; }
+}
+/* Waktu saat pemain pergi: lampu dan pompa tetap menyedot daya, hewan tidak diberi makan */
+function pergi(detik){
+  if(!(detik>30)) return;
+  const dayaAwal=daya;
+  daya=Math.max(0, daya-detik*((isNight?0:WATT.lampu)+(pompa?WATT.pompa:0)));
+  const porsi=clamp((detik-7200)/(86400-7200),0,1);   // aman 2 jam, semua mati setelah 24 jam
+  let mati=0;
+  for(const sp of SPECIES){
+    let n=Math.round(pop[sp].length*porsi); mati+=n;
+    while(n-->0) pop[sp].splice(rndInt(0,pop[sp].length-1),1)[0].gone=true;
+    for(const c of pop[sp]) c.energy=Math.max(12, c.energy-detik/100);
+  }
+  if(daya<=0) oksigen=Math.min(oksigen,80);
+  food=[];
+  if(porsi>=1) eggs=[];
+  if(detik>600 || mati){
+    const lama=detik>=3600 ? Math.floor(detik/3600)+" jam" : Math.round(detik/60)+" menit";
+    ask("Kamu pergi "+lama, (mati ? "💀 "+mati+" hewan mati karena tidak diberi makan. " : "Hewanmu lapar, segera beri makan. ")+
+      "⚡ Listrik terpakai "+Math.round(dayaAwal-daya)+"%.", null);
+  }
+  updateUI(); save();
 }
 
 /* ===== PEMBARUAN ===== */
 function every(k,sec,dt,fn){ timers[k]=(timers[k]||0)+dt; while(timers[k]>=sec){ timers[k]-=sec; fn(); } }
 function update(dt){
-  time+=dt; night+=((isNight?1:0)-night)*Math.min(1,dt*2.5);
-  // pakan otomatis mengikuti jumlah ikan supaya tetap bisa berkembang biak
-  every("feed",6,dt,()=>{ const n=clamp(Math.ceil(pop.ikan.length/3),3,36); for(let i=0;i<n;i+=3) dropFood(rnd(40,W-40),rnd(20,H*.6),3); });
+  time+=dt; hidup(dt); night+=((lampuNyala()?0:1)-night)*Math.min(1,dt*2.5);
   every("weed",15,dt,()=>{ if(weeds.length<MAKS_TANAMAN) weeds.push(makeWeed(8)); });
   every("moss",6,dt,addMoss);
   every("grime",7,dt,addGrime);
   if(pop.siput.length) every("snail",clamp(40/pop.siput.length,1.5,20),dt,()=>{ if(moss.length) moss.shift(); else if(grime.length){ grime.shift(); grimeDirty=true; } });
   for(const p of food){ if(p.y<surfaceY(p.x)-3){ p.y+=p.v*dt; p.x+=Math.sin(time*2+p.p)*8*dt; } else p.rest+=dt; }
-  food=food.filter(p=>p.rest<12 || !(p.eaten=true));
+  food=food.filter(p=>p.rest<30 || !(p.eaten=true));
   for(const w of weeds) w.h=Math.min(w.max,w.h+1.2*dt);
   for(const sp of SPECIES) for(const c of pop[sp]){
     c.growth=Math.min(1,c.growth+dt/CFG[sp].dewasa); c.cooldown-=dt; c.gulp-=dt;
@@ -651,7 +735,7 @@ function update(dt){
 }
 
 /* ===== GAMBAR ===== */
-const bubbles=Array.from({length:18},()=>({u:Math.random(),y:Math.random(),r:rnd(1.5,4.5),v:rnd(.03,.09),p:rnd(0,TAU)}));
+const bubbles=Array.from({length:30},()=>({u:Math.random(),y:Math.random(),r:rnd(1.5,4.5),v:rnd(.03,.09),p:rnd(0,TAU)}));
 const GREEN=["#2f9e77","#52b86a","#1f8a86","#7fb84a"], LEAF=["#6ee0ad","#9be38a","#58d0c2","#c3e27a"];
 function drawWeed(w){
   const tip=weedPoint(w,1), mid=weedPoint(w,.5);
@@ -697,13 +781,15 @@ function draw(){
     ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1;
   }
   ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=1; ctx.beginPath();
-  for(const b of bubbles){ const y=H-((b.y+time*b.v)%1)*H, x=b.u*W+Math.sin(time*1.5+b.p)*5; ctx.moveTo(x+b.r,y); ctx.arc(x,y,b.r,0,TAU); }
+  for(const b of bubbles.slice(0,pompaNyala()?30:5)){ const y=H-((b.y+time*b.v)%1)*H, x=b.u*W+Math.sin(time*1.5+b.p)*5; ctx.moveTo(x+b.r,y); ctx.arc(x,y,b.r,0,TAU); }
   ctx.stroke();
   if(grimeDirty) paintGrime();
   ctx.drawImage(grimeCv,0,0,W,H);
   for(const p of fx){
     ctx.globalAlpha=clamp(p.life,0,1);
-    if(p.t==="teks"){ ctx.font="800 17px system-ui,sans-serif"; ctx.textAlign="center"; ctx.lineWidth=4; ctx.strokeStyle="#4a3000"; ctx.strokeText(p.text,p.x,p.y); ctx.fillStyle="#ffdf6b"; ctx.fillText(p.text,p.x,p.y); }
+    if(p.t==="mati"){ const a=ART[p.c.sp], z=scaleOf(p.c)*k; ctx.setTransform(z,0,0,-z,k*p.x,k*Math.max(14,p.y));
+      ctx.filter="grayscale(1)"; ctx.drawImage(sprite(p.c.sp,p.c.sp==="ikan"?p.c.v:p.c.v%a.variants,0),-a.ox,-a.oy,a.w,a.h); ctx.filter="none"; ctx.setTransform(k,0,0,k,0,0); }
+    else if(p.t==="teks"){ ctx.font="800 17px system-ui,sans-serif"; ctx.textAlign="center"; ctx.lineWidth=4; ctx.strokeStyle="#4a3000"; ctx.strokeText(p.text,p.x,p.y); ctx.fillStyle="#ffdf6b"; ctx.fillText(p.text,p.x,p.y); }
     else if(p.t==="daun") oval(ctx,p.x,p.y,7,3,"#7fd9a0",p.a);
     else if(p.t==="busa") oval(ctx,p.x,p.y,p.s,p.s,"rgba(255,255,255,.65)");
     else { const s=p.s,x=p.x,y=p.y; ctx.fillStyle="#ff6f9c"; ctx.beginPath(); ctx.moveTo(x,y+s);
@@ -727,7 +813,16 @@ function updateUI(){
   const c=cleanliness();
   $("cleanTxt").textContent="✨ "+c+"%";
   $("cleanBar").style.width=c+"%"; $("cleanBar").style.background=c>65?"#5ee0a8":c>35?"#ffc445":"#ff7a7a";
-  $("status").textContent = c<45 ? "🧽 Kaca perlu dibersihkan" : SPECIES.every(s=>pop[s].length>=CFG[s].maks) ? "🎉 Akuarium penuh!" :
+  const meter=(id,v,teks)=>{ $("v"+id).textContent=teks; const b=$("b"+id); b.style.width=clamp(v,0,100)+"%"; b.style.background=v>50?"#5ee0a8":v>20?"#ffc445":"#ff7a7a"; };
+  meter("Pelet",stok/ISI_KARUNG*100,stok);
+  meter("Daya",daya,Math.ceil(daya)+"%");
+  meter("Oks",oksigen,Math.round(oksigen)+"%");
+  $("vGunting").textContent=gunting<=0?"rusak":Math.ceil(gunting)+"%";
+  $("vSpons").textContent=spons<=0?"rusak":Math.ceil(spons)+"%";
+  $("pump").textContent=pompa?"🫧 Pompa ON":"🫧 Pompa OFF"; $("pump").classList.toggle("off",!pompa);
+  $("mode").textContent=isNight?"🌑":"💡";
+  const lapar=SPECIES.reduce((n,s)=>n+pop[s].filter(a=>a.energy<25).length,0);
+  $("status").textContent = !SPECIES.some(s=>pop[s].length) ? "💀 Semua mati. Tekan Reset" : daya<=0 ? "⚡ Listrik habis!" : oksigen<35 ? "🫧 Oksigen menipis!" : lapar ? "🍽️ "+lapar+" hewan kelaparan" : stok<=0 ? "🟤 Pelet habis" : c<45 ? "🧽 Kaca perlu dibersihkan" : SPECIES.every(s=>pop[s].length>=CFG[s].maks) ? "🎉 Akuarium penuh!" :
     eggs.length ? "🥚 "+eggs.length+" telur menunggu menetas" : "🌿 Ekosistem seimbang";
 }
 
@@ -735,9 +830,10 @@ function updateUI(){
 function save(){
   try{
     const slim={}; for(const sp of SPECIES) slim[sp]=pop[sp].map(c=>({sex:c.sex,v:c.v,x:Math.round(c.x),y:Math.round(c.y),growth:+c.growth.toFixed(2),energy:Math.round(c.energy),cooldown:Math.round(c.cooldown)}));
-    localStorage.setItem(SAVE_KEY, JSON.stringify({version:1,W,H,pop:slim,eggs,weeds,coins,isNight,grime,moss}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({version:1,W,H,savedAt:Date.now(),stok,daya,oksigen,gunting,spons,pompa,pop:slim,eggs,weeds,coins,isNight,grime,moss}));
   }catch(e){}
 }
+let awal=0;
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -746,20 +842,21 @@ function load(){
     const kx=W/(d.W||800), ky=H/(d.H||450);
     for(const sp of SPECIES) pop[sp]=d.pop[sp].slice(0,CFG[sp].maks).map(o=>{
       const c=makeCreature(sp,o.sex,o.x*kx,o.y*ky,false,o.v);
-      c.growth=o.growth; c.energy=o.energy; c.cooldown=o.cooldown; return c; });
+      c.growth=o.growth; c.energy=d.stok===undefined?80:o.energy; c.cooldown=o.cooldown; return c; });
     eggs=(d.eggs||[]).map(e=>({sp:e.sp,x:e.x*kx,y:e.y*ky,t:e.t,v:e.v ?? rndInt(0,ART[e.sp].variants-1)}));
     const asli = v => v<6 ? v : Math.floor((v-6)/6);
     for(const o of [...pop.ikan,...eggs.filter(e=>e.sp==="ikan")]) o.v=asli(o.v);
     for(let v=0;v<6;v++){ const g=pop.ikan.filter(c=>c.v===v);
       if(g.length>1 && g.every(c=>c.sex===g[0].sex)) g[0].sex = g[0].sex==="jantan" ? "betina" : "jantan"; }
     weeds=(d.weeds||[]).slice(0,MAKS_TANAMAN).map((w,i)=>({x:w.x*kx,h:Math.min(w.h,w.max),max:w.max,w:Math.min(w.w,6),p:w.p,c:w.c ?? i%4}));
-    coins=+d.coins||0; isNight=!!d.isNight; night=isNight?1:0;
+    coins=+d.coins||0; stok=d.stok??400; daya=d.daya??100; oksigen=d.oksigen??100; gunting=d.gunting??100; spons=d.spons??100; pompa=d.pompa??true;
+    awal = d.savedAt ? (Date.now()-d.savedAt)/1000 : 0; isNight=!!d.isNight; night=isNight?1:0;
     grime=d.W&&Array.isArray(d.grime)?d.grime:[]; moss=d.W&&Array.isArray(d.moss)?d.moss:[];
     return true;
   }catch(e){ return false; }
 }
 function reset(){
-  coins=0; nets=[]; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
+  coins=500000; stok=400; daya=oksigen=gunting=spons=100; pompa=true; isNight=false; nets=[]; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
   for(const k in timers) timers[k]=0;
   weeds=Array.from({length:14},()=>makeWeed(rnd(40,110)));
   for(const sp of SPECIES){
@@ -778,7 +875,7 @@ const toPoint=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.le
 cv.addEventListener("pointerdown",e=>{
   e.preventDefault(); const p=toPoint(e); down=true; pointer=p;
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
-  if(tool==="pakan") dropFood(p.x,p.y,5); else if(tool==="serok") useNet(p); else if(tool==="gunting") useScissors(p); else scrub(p,p);
+  if(tool==="pakan") dropFood(p.x,p.y); else if(tool==="serok") useNet(p); else if(tool==="gunting") useScissors(p); else scrub(p,p);
 });
 cv.addEventListener("pointermove",e=>{ const p=toPoint(e); if(down&&tool==="spons") scrub(pointer,p); pointer=p; if(e.pointerType==="mouse") p.mouse=true; });
 cv.addEventListener("pointerleave",()=>{ pointer=null; });
@@ -787,7 +884,8 @@ const HINT={pakan:"Ketuk air untuk menebar pelet",serok:"Ketuk hewan, tanggok ak
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{
   tool=b.dataset.tool; document.querySelectorAll("[data-tool]").forEach(o=>o.classList.toggle("on",o===b)); toast(HINT[tool]);
 });
-$("mode").onclick=()=>{ isNight=!isNight; $("mode").textContent=isNight?"☀️":"🌙"; };
+$("mode").onclick=()=>{ isNight=!isNight; toast(isNight?"🌑 Lampu dimatikan, listrik lebih hemat":"💡 Lampu menyala"); updateUI(); save(); };
+$("pump").onclick=()=>{ pompa=!pompa; toast(pompa?"🫧 Pompa oksigen menyala":"Pompa mati, awasi oksigen"); updateUI(); save(); };
 $("cleanAll").onclick=cleanAll;
 $("sell").onclick=()=>{
   const list=surplus(); if(!list.length) return toast("Belum ada hewan dewasa berlebih");
@@ -798,8 +896,27 @@ $("sell").onclick=()=>{
 $("reset").onclick=()=>ask("Mulai dari awal?","Semua hewan dan koin akan dihapus.",()=>{ reset(); save(); updateUI(); });
 
 /* ===== TOKO IKAN ===== */
-const NAMA=["Koi","Badut","Neon","Mas","Biru","Cupang"], HARGA_PASANG=6000;
+const NAMA=["Koi","Badut","Neon","Mas","Biru","Cupang"], HARGA_PASANG=30000;
+const BARANG=[
+  ["pelet","🟤 Pelet 1 karung","isi "+ISI_KARUNG,()=>stok+=ISI_KARUNG,()=>stok>=ISI_KARUNG*3],
+  ["listrik","⚡ Token listrik","daya jadi 100%",()=>daya=100,()=>daya>90],
+  ["gunting","✂️ Gunting baru","awet 50 pangkas",()=>gunting=100,()=>gunting>90],
+  ["spons","🧽 Spons baru","awet lama",()=>spons=100,()=>spons>90]
+];
 function openShop(){
+  $("money").innerHTML="Uangmu <b>"+rupiah(coins)+"</b>";
+  const sup=$("supply"); sup.textContent="";
+  for(const [id,nama,info,beli,penuh] of BARANG){
+    const b=document.createElement("button");
+    b.id="buy-"+id; b.innerHTML=nama+"<br><b>"+rupiah(HARGA[id])+"</b><small>"+info+"</small>";
+    b.onclick=()=>{
+      $("shopModal").classList.remove("show");
+      if(penuh()) return toast("Masih penuh, belum perlu beli");
+      if(coins<HARGA[id]) return toast("🪙 Uang belum cukup, butuh "+rupiah(HARGA[id]));
+      coins-=HARGA[id]; beli(); toast("✅ "+nama+" dibeli"); updateUI(); save();
+    };
+    sup.append(b);
+  }
   const list=$("shopList"); list.textContent="";
   NAMA.forEach((nama,v)=>{
     const b=document.createElement("button"), img=new Image(), label=document.createElement("span"), own=document.createElement("small");
@@ -826,7 +943,6 @@ function icons(){
 }
 resize();
 if(!load()) reset();
-$("mode").textContent=isNight?"☀️":"🌙";
 icons(); updateUI();
 let rsT; new ResizeObserver(()=>{ clearTimeout(rsT); rsT=setTimeout(()=>{ resize(); draw(); },120); }).observe($("tank"));
 
@@ -843,11 +959,16 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-setInterval(save,5000);
+setInterval(()=>{ if(!document.hidden) save(); },5000);
 window.addEventListener("pagehide",save);
-document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ hiddenAt=Date.now(); save(); }
+  else if(hiddenAt){ pergi((Date.now()-hiddenAt)/1000); hiddenAt=0; last=performance.now(); }
+});
+pergi(awal);
 
-window.__aqua={ colors:()=>pop.ikan.reduce((o,c)=>(o[c.v+c.sex]=(o[c.v+c.sex]||0)+1,o),{}), first(){ const c=pop.ikan[0], r=cv.getBoundingClientRect(); return [r.left+c.x*r.width/W, r.top+c.y*r.height/H]; }, fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
+window.__aqua={ res:()=>({stok,daya:Math.round(daya),oks:Math.round(oksigen),coins,gunting,spons}), colors:()=>pop.ikan.reduce((o,c)=>(o[c.v+c.sex]=(o[c.v+c.sex]||0)+1,o),{}), first(){ const c=pop.ikan[0], r=cv.getBoundingClientRect(); return [r.left+c.x*r.width/W, r.top+c.y*r.height/H]; }, fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
   counts:()=>Object.fromEntries(SPECIES.map(s=>[s,pop[s].length])), run(sec){ for(let i=0;i<sec*30;i++) update(1/30); updateUI(); },
   sheet(){ const [c,g]=mk(900,420); g.fillStyle="#3f93ad"; g.fillRect(0,0,900,420); SPECIES.forEach((sp,r)=>{ for(let i=0;i<ART[sp].variants;i++) g.drawImage(sprite(sp,i,2),i*150,r*105,ART[sp].w*1.35,ART[sp].h*1.35); }); return c.toDataURL(); } };
 })();
