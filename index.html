@@ -43,13 +43,21 @@
   .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:11.5px;font-weight:700;min-height:52px}
   .tool.on{background:linear-gradient(180deg,#7ff0d0,#35bfa8);color:#053127;border-color:#bfffee;box-shadow:0 3px 0 #1c7d70}
-  .acts{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:6px}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .act.shopbtn{background:linear-gradient(180deg,#ffe9a3,#ffc445);color:#3b2600}
+  #shopList{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+  .card #shopList button{display:flex;flex-direction:column;align-items:center;padding:8px 2px;font-size:12px}
+  #shopList img{width:66px;height:48px;object-fit:contain}
+  #shopList small{font-weight:600;opacity:.7}
+  #colTitle{margin:4px 0 6px}
+  .card #colList{flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:12px;font-size:12px}
+  #colList img{width:54px;height:40px;object-fit:contain}
   .act{min-height:40px;font-size:12.5px;font-weight:800;border-radius:13px}
   .act.clean{background:linear-gradient(180deg,#8fd8ff,#47a9e8);color:#052b45}
   .act.sell{background:linear-gradient(180deg,#ffbdd0,#ff7fa5);color:#47081d}
   .modal{position:fixed;inset:0;z-index:9;display:none;place-items:center;padding:20px;background:rgba(2,14,24,.7)}
   .modal.show{display:grid}
-  .card{width:100%;max-width:340px;padding:20px;border-radius:22px;background:#f4fbff;color:#17384d;text-align:center}
+  .card{max-height:100%;overflow:auto;width:100%;max-width:340px;padding:20px;border-radius:22px;background:#f4fbff;color:#17384d;text-align:center}
   .card p{margin:8px 0 16px;font-size:14px;line-height:1.5}
   .card div{display:flex;gap:8px}
   .card button{flex:1;min-height:44px;border-radius:13px;font-weight:800;background:#dcebf3}
@@ -73,7 +81,6 @@
     .tool svg{width:19px;height:19px}
     .acts{grid-template-columns:1fr 1fr;gap:4px}
     .act{min-height:32px;font-size:11.5px}
-    .act.clean{grid-column:1/3}
   }
 </style>
 </head>
@@ -122,11 +129,20 @@
     </div>
     <div class="acts">
       <button class="act clean" id="cleanAll">✨ Bersihkan Semua</button>
+      <button class="act shopbtn" id="shop">🛒 Toko Ikan</button>
       <button class="act sell" id="sell">💰 Jual Kelebihan</button>
       <button class="act glassbox" id="reset">↺ Reset</button>
     </div>
   </nav>
 </main>
+
+<div class="modal" id="shopModal">
+  <div class="card"><h3>🛒 Toko Ikan</h3><p>Sepasang (jantan dan betina) <b>Rp 6.000</b></p>
+    <div id="shopList"></div>
+    <p id="colTitle"></p><div id="colList"></div>
+    <div><button id="shopClose">Tutup</button></div>
+  </div>
+</div>
 
 <div class="modal" id="modal">
   <div class="card"><h3 id="mTitle"></h3><p id="mText"></p>
@@ -182,11 +198,23 @@ const FISH = [
   {top:"#1d3fa8", mid:"#3f7bff", bot:"#9fd0ff", fin:"#ffd83d", pat:"biru"},
   {top:"#6b2a9c", mid:"#b85ae0", bot:"#ffc4ee", fin:"#e2508f", pat:"cupang"}
 ];
+/* Genetika: 0-5 warna asli, 6 ke atas = hasil silang dua warna */
+const genes = v => v<6 ? [v,v] : [Math.floor((v-6)/6), (v-6)%6];
+const code = (a,b) => a===b ? a : 6 + Math.min(a,b)*6 + Math.max(a,b);
+function fishColor(v){
+  const [a,b]=genes(v), A=FISH[a], B=FISH[b];
+  return a===b ? {...A, pats:[A.pat]} : {top:A.top, mid:A.mid, bot:B.mid, fin:B.fin, pats:[B.pat,A.pat]};
+}
+function childColor(p,q){
+  if(Math.random()<.1) return rndInt(0,FISH.length-1);            // mutasi acak
+  if(p!==q && Math.random()<.4) return Math.random()<.5 ? p : q;  // mirip salah satu induk
+  return code(pick(genes(p)), pick(genes(q)));                    // campuran gen kedua induk
+}
 function paintFish(g,v,f){
-  const c = FISH[v], ph = f/FRAMES*TAU, L = 48;
+  const c = fishColor(v), ph = f/FRAMES*TAU, L = 48;
   // tulang belakang bergelombang: makin ke ekor makin lebar ayunannya
   const bend = x => Math.sin(ph + x*.09) * 3.6 * Math.pow(clamp((14-x)/40,0,1.3),1.4);
-  const long = c.pat==="cupang" ? 1.45 : c.pat==="mas" ? 1.25 : 1;
+  const long = c.pats.includes("cupang") ? 1.45 : c.pats.includes("mas") ? 1.25 : 1;
   const tx = -L*.42, ty = bend(tx), sw = Math.sin(ph-2.1)*6;
   g.globalAlpha = .88;
   const tg = g.createLinearGradient(tx,0,tx-24*long,0);
@@ -213,10 +241,10 @@ function paintFish(g,v,f){
   bg.addColorStop(0,c.top); bg.addColorStop(.42,c.mid); bg.addColorStop(1,c.bot);
   g.fillStyle = bg; g.fill(body);
   g.save(); g.clip(body);
-  if(c.pat==="koi"){ oval(g,6,-8,10,8,"#ff6a2b",.3); oval(g,-12,3+bend(-12),7,9,"#ff8438"); oval(g,19,-5,6,5,"#ff6a2b"); oval(g,-3,-6,3,3,"#2d2a33"); }
-  if(c.pat==="badut") for(const [x,w] of [[11,6],[-5,7],[-18,4]]){ const y=bend(x); curve(g,"#2b1a1a",w+2.4,[x,y-18,x+6,y,x,y+18]); curve(g,"#fff",w,[x,y-18,x+6,y,x,y+18]); }
-  if(c.pat==="neon"){ curve(g,"#c9fbff",3.2,[tx,ty-2,0,-5,22,-3]); curve(g,"#ff3355",6,[tx,ty+5,-6,6+bend(-6),6,3]); }
-  if(c.pat==="biru"){ curve(g,"#0e1f57",4.5,[tx,ty,-4,-16,18,-4]); oval(g,tx+3,ty,7,5,c.fin); }
+  if(c.pats.includes("koi")){ oval(g,6,-8,10,8,"#ff6a2b",.3); oval(g,-12,3+bend(-12),7,9,"#ff8438"); oval(g,19,-5,6,5,"#ff6a2b"); oval(g,-3,-6,3,3,"#2d2a33"); }
+  if(c.pats.includes("badut")) for(const [x,w] of [[11,6],[-5,7],[-18,4]]){ const y=bend(x); curve(g,"#2b1a1a",w+2.4,[x,y-18,x+6,y,x,y+18]); curve(g,"#fff",w,[x,y-18,x+6,y,x,y+18]); }
+  if(c.pats.includes("neon")){ curve(g,"#c9fbff",3.2,[tx,ty-2,0,-5,22,-3]); curve(g,"#ff3355",6,[tx,ty+5,-6,6+bend(-6),6,3]); }
+  if(c.pats.includes("biru")){ curve(g,"#0e1f57",4.5,[tx,ty,-4,-16,18,-4]); oval(g,tx+3,ty,7,5,c.fin); }
   g.strokeStyle="rgba(255,255,255,.3)"; g.lineWidth=.8;
   for(let i=0;i<5;i++) for(let j=-1;j<=1;j++){ g.beginPath(); g.arc(-17+i*6+(j&1)*3, j*6+bend(-17+i*6), 3.4, -1.1,1.1); g.stroke(); }
   oval(g,4,-8,15,2.6,"rgba(255,255,255,.45)",.06);
@@ -469,7 +497,7 @@ function breed(dt){
       if(fx.length<60) addFx({t:"hati",x:(m.x+g.x)/2+rnd(-10,10),y:Math.min(m.y,g.y)-16,vx:0,vy:-26,life:1,s:rnd(4,6)});
       if(m.love<1.5) continue;
       const n=Math.min(rndInt(...C.telur), C.maks-total);
-      for(let i=0;i<n;i++) eggs.push({sp,x:clamp(g.x+rnd(-22,22),20,W-20),y:g.y,t:0,v:Math.random()<.5?m.v:g.v});
+      for(let i=0;i<n;i++) eggs.push({sp,x:clamp(g.x+rnd(-22,22),20,W-20),y:g.y,t:0,v:sp==="ikan" ? childColor(m.v,g.v) : Math.random()<.5?m.v:g.v});
       total+=n;
       const crowd=1+(list.length/C.maks)**2;
       for(const p of [m,g]){ p.cooldown=C.jeda*crowd*rnd(.8,1.2); p.mate=null; p.love=0; if(sp==="ikan") p.energy-=8; }
@@ -483,9 +511,13 @@ function hatch(dt){
     const males=pop[e.sp].filter(c=>c.sex==="jantan").length, females=pop[e.sp].length-males;
     const sex=males<females?"jantan":females<males?"betina":pick(["jantan","betina"]);
     if(pop[e.sp].length<CFG[e.sp].maks) pop[e.sp].push(makeCreature(e.sp,sex,e.x,e.y-6,true,e.v));
+    if(e.sp==="ikan") discover(e.v);
     return false;
   });
 }
+let found = [];
+const namaIkan = v => { const [a,b]=genes(v); return a===b ? NAMA[a] : NAMA[a]+" × "+NAMA[b]; };
+function discover(v){ if(v>=6 && !found.includes(v)){ found.push(v); toast("🌈 Warna baru lahir: "+namaIkan(v)+"!"); } }
 
 /* ===== AKSI ===== */
 function addFx(o){ fx.push(o); if(fx.length>110) fx.shift(); }
@@ -525,7 +557,7 @@ function cleanAll(){
 const fishScale=f=>(.42+.58*f.growth)*(f.sex==="betina"?1.06:.96);
 const crowdScale=sp=>clamp(1.08-pop[sp].length/CFG[sp].maks*.36,.72,1);
 const scaleOf=c=>(c.sp==="ikan"?fishScale(c):.45+.55*c.growth)*crowdScale(c.sp);
-const priceOf=c=>{ const [b,a]=CFG[c.sp].harga; return c.growth>=1?a:Math.round((b+(a-b)*c.growth*.5)/50)*50; };
+const priceOf=c=>{ const [b,a]=CFG[c.sp].harga; const p=c.growth>=1?a:Math.round((b+(a-b)*c.growth*.5)/50)*50; return c.sp==="ikan"&&c.v>=6 ? p*2 : p; };
 function sell(c){
   c.gone=true; pop[c.sp]=pop[c.sp].filter(o=>o!==c);
   const v=priceOf(c); coins+=v; floatText(c.x,c.y,"+"+rupiah(v));
@@ -593,6 +625,9 @@ function surplus(){
   const out=[];
   for(const sp of SPECIES){
     const keep=["jantan","betina"].map(s=>pop[sp].filter(c=>c.sex===s).sort((a,b)=>b.growth-a.growth)[0]);
+    if(sp==="ikan") for(const v of new Set(pop.ikan.map(c=>c.v))){   // sisakan minimal satu ikan tiap warna
+      if(!keep.some(c=>c&&c.v===v)) keep.push(pop.ikan.filter(c=>c.v===v).sort((a,b)=>b.growth-a.growth)[0]);
+    }
     out.push(...pop[sp].filter(c=>c.growth>=1&&!keep.includes(c)));
   }
   return out;
@@ -615,7 +650,7 @@ function every(k,sec,dt,fn){ timers[k]=(timers[k]||0)+dt; while(timers[k]>=sec){
 function update(dt){
   time+=dt; night+=((isNight?1:0)-night)*Math.min(1,dt*2.5);
   // pakan otomatis mengikuti jumlah ikan supaya tetap bisa berkembang biak
-  every("feed",6,dt,()=>{ const n=clamp(Math.ceil(pop.ikan.length/3),3,36); for(let i=0;i<n;i+=3) dropFood(rnd(40,W-40),14,3); });
+  every("feed",6,dt,()=>{ const n=clamp(Math.ceil(pop.ikan.length/3),3,36); for(let i=0;i<n;i+=3) dropFood(rnd(40,W-40),rnd(20,H*.6),3); });
   every("weed",15,dt,()=>{ if(weeds.length<MAKS_TANAMAN) weeds.push(makeWeed(8)); });
   every("moss",6,dt,addMoss);
   every("grime",7,dt,addGrime);
@@ -656,9 +691,9 @@ function drawCreature(c){
   const k=view*dpr, cos=c.sp==="ikan"?clamp(c.vy/(Math.abs(c.vx)+60),-.35,.35):0;
   const rot=cos*Math.sign(flip), cr=Math.cos(rot), sn=Math.sin(rot);
   ctx.setTransform(k*s*flip*cr, k*s*flip*sn, -k*s*sn, k*s*cr, k*c.x, k*c.y);
-  ctx.drawImage(sprite(c.sp,c.v%a.variants,f), -a.ox,-a.oy,a.w,a.h);
+  ctx.drawImage(sprite(c.sp, c.sp==="ikan" ? c.v : c.v%a.variants, f), -a.ox,-a.oy,a.w,a.h);
   if(c.sp==="ikan"){
-    if((time*1.3+c.pace*17)%4<.12){ oval(ctx,15,-3,4.5,4.5,FISH[c.v%6].mid); curve(ctx,"#14283a",1,[11,-3,15,-1,19,-3]); } // kedip
+    if((time*1.3+c.pace*17)%4<.12){ oval(ctx,15,-3,4.5,4.5,fishColor(c.v).mid); curve(ctx,"#14283a",1,[11,-3,15,-1,19,-3]); } // kedip
     if(c.gulp>0) oval(ctx,23,2,2.2,3*Math.abs(Math.sin(c.gulp*18))+.5,"#5b1f2c"); // mulut mengunyah
   }
 }
@@ -720,7 +755,7 @@ function updateUI(){
 function save(){
   try{
     const slim={}; for(const sp of SPECIES) slim[sp]=pop[sp].map(c=>({sex:c.sex,v:c.v,x:Math.round(c.x),y:Math.round(c.y),growth:+c.growth.toFixed(2),energy:Math.round(c.energy),cooldown:Math.round(c.cooldown)}));
-    localStorage.setItem(SAVE_KEY, JSON.stringify({version:1,W,H,pop:slim,eggs,weeds,coins,isNight,grime,moss}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({version:1,W,H,pop:slim,eggs,weeds,coins,isNight,grime,moss,found}));
   }catch(e){}
 }
 function load(){
@@ -734,13 +769,13 @@ function load(){
       c.growth=o.growth; c.energy=o.energy; c.cooldown=o.cooldown; return c; });
     eggs=(d.eggs||[]).map(e=>({sp:e.sp,x:e.x*kx,y:e.y*ky,t:e.t,v:e.v ?? rndInt(0,ART[e.sp].variants-1)}));
     weeds=(d.weeds||[]).slice(0,MAKS_TANAMAN).map((w,i)=>({x:w.x*kx,h:Math.min(w.h,w.max),max:w.max,w:Math.min(w.w,6),p:w.p,c:w.c ?? i%4}));
-    coins=+d.coins||0; isNight=!!d.isNight; night=isNight?1:0;
+    coins=+d.coins||0; found=d.found||[]; isNight=!!d.isNight; night=isNight?1:0;
     grime=d.W&&Array.isArray(d.grime)?d.grime:[]; moss=d.W&&Array.isArray(d.moss)?d.moss:[];
     return true;
   }catch(e){ return false; }
 }
 function reset(){
-  coins=0; nets=[]; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
+  coins=0; found=[]; nets=[]; food=[]; eggs=[]; fx=[]; grime=[]; moss=[]; grimeDirty=true;
   for(const k in timers) timers[k]=0;
   weeds=Array.from({length:14},()=>makeWeed(rnd(40,110)));
   for(const sp of SPECIES){
@@ -770,10 +805,37 @@ $("cleanAll").onclick=cleanAll;
 $("sell").onclick=()=>{
   const list=surplus(); if(!list.length) return toast("Belum ada hewan dewasa berlebih");
   const total=list.reduce((s,c)=>s+priceOf(c),0);
-  ask("Jual "+list.length+" hewan?","Kamu akan mendapat "+rupiah(total)+". Sepasang dari tiap jenis tetap tinggal.",()=>{
+  ask("Jual "+list.length+" hewan?","Kamu akan mendapat "+rupiah(total)+". Sepasang tiap jenis dan minimal satu ikan tiap warna tetap tinggal.",()=>{
     list.forEach(c=>{ if(!c.gone) sell(c); }); toast("💰 Terjual "+rupiah(total)); updateUI(); save(); });
 };
 $("reset").onclick=()=>ask("Mulai dari awal?","Semua hewan dan koin akan dihapus.",()=>{ reset(); save(); updateUI(); });
+
+/* ===== TOKO IKAN ===== */
+const NAMA=["Koi","Badut","Neon","Mas","Biru","Cupang"], HARGA_PASANG=6000;
+function openShop(){
+  const list=$("shopList"); list.textContent="";
+  NAMA.forEach((nama,v)=>{
+    const b=document.createElement("button"), img=new Image(), label=document.createElement("span"), own=document.createElement("small");
+    img.src=sprite("ikan",v,0).toDataURL(); img.alt=""; label.textContent=nama;
+    own.textContent="Punya "+pop.ikan.filter(c=>c.v===v).length;
+    b.append(img,label,own); b.onclick=()=>buy(v); list.append(b);
+  });
+  $("colTitle").innerHTML="🌈 Koleksi kawin silang <b>"+found.length+"/15</b>";
+  const col=$("colList"); col.textContent="";
+  for(const v of found){ const img=new Image(); img.src=sprite("ikan",v,0).toDataURL(); img.alt=img.title=namaIkan(v); col.append(img); }
+  if(!found.length) col.textContent="Belum ada. Biarkan ikan beda warna berkembang biak.";
+  $("shopModal").classList.add("show");
+}
+function buy(v){
+  $("shopModal").classList.remove("show");
+  if(coins<HARGA_PASANG) return toast("🪙 Koin belum cukup, butuh "+rupiah(HARGA_PASANG));
+  if(pop.ikan.length>CFG.ikan.maks-2) return toast("Akuarium ikan penuh, jual beberapa dulu");
+  coins-=HARGA_PASANG;
+  for(const sex of ["jantan","betina"]) pop.ikan.push(makeCreature("ikan",sex,rnd(.2,.8)*W,rnd(.15,.5)*H,false,v));
+  toast("🐟 Sepasang ikan "+NAMA[v]+" sudah masuk!"); updateUI(); save();
+}
+$("shop").onclick=openShop;
+$("shopClose").onclick=()=>$("shopModal").classList.remove("show");
 
 /* ===== MULAI ===== */
 function icons(){
@@ -802,7 +864,7 @@ setInterval(save,5000);
 window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
 
-window.__aqua={ first(){ const c=pop.ikan[0], r=cv.getBoundingClientRect(); return [r.left+c.x*r.width/W, r.top+c.y*r.height/H]; }, fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
+window.__aqua={ found:()=>found.length, first(){ const c=pop.ikan[0], r=cv.getBoundingClientRect(); return [r.left+c.x*r.width/W, r.top+c.y*r.height/H]; }, fill(){ for(const sp of SPECIES) while(pop[sp].length<CFG[sp].maks) pop[sp].push(makeCreature(sp,pop[sp].length%2?"betina":"jantan",rnd(40,W-40),sp==="ikan"?rnd(40,H-120):H-rnd(40,100))); },
   counts:()=>Object.fromEntries(SPECIES.map(s=>[s,pop[s].length])), run(sec){ for(let i=0;i<sec*30;i++) update(1/30); updateUI(); },
   sheet(){ const [c,g]=mk(900,420); g.fillStyle="#3f93ad"; g.fillRect(0,0,900,420); SPECIES.forEach((sp,r)=>{ for(let i=0;i<ART[sp].variants;i++) g.drawImage(sprite(sp,i,2),i*150,r*105,ART[sp].w*1.35,ART[sp].h*1.35); }); return c.toDataURL(); } };
 })();
